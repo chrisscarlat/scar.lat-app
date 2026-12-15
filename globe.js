@@ -153,12 +153,14 @@ export function createGlobe(host, opts = {}) {
       const cx = cv.getContext('2d');
       cx.textBaseline = 'middle';
       cx.font = '700 46px Geist, Helvetica, Arial, sans-serif';
-      cx.fillStyle = 'rgba(255,255,255,.86)';
+      cx.shadowColor = 'rgba(0,0,0,.75)'; cx.shadowBlur = 8;
+      cx.fillStyle = 'rgba(255,255,255,.96)';
       cx.fillText(code, 402, 50); // starts right of the dot (the sprite is centred on it)
       const w = cx.measureText(code).width;
-      cx.font = '400 40px Geist, Helvetica, Arial, sans-serif';
-      cx.fillStyle = 'rgba(255,255,255,.5)';
+      cx.font = '500 40px Geist, Helvetica, Arial, sans-serif';
+      cx.fillStyle = 'rgba(255,255,255,.78)';
       cx.fillText(name, 402 + w + 14, 50);
+      const nameW = cx.measureText(name).width;
       const tex = new THREE.CanvasTexture(cv);
       tex.anisotropy = 4;
       const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
@@ -166,6 +168,7 @@ export function createGlobe(host, opts = {}) {
       s.position.copy(latLonToVector3(lat, lon, R + 30));
       earth.add(s);
       s.userData.ll = [lat, lon];
+      s.userData.tw = 18 + w + 14 + nameW; // text width in canvas pixels, for overlap checks
       capSprites.push(s);
     });
     earth.add(dot);
@@ -258,7 +261,7 @@ export function createGlobe(host, opts = {}) {
     Object.entries(by).forEach(([k, x]) => { w[k] = Math.sqrt(Math.max(0.5, score(x)) / max); });
     paintCountries(w);
     // a capital with votes gets the red label instead of its plain white name
-    capSprites.forEach(sp => { const [la, lo] = sp.userData.ll; sp.visible = !cities.some(c => Math.abs(c.lat - la) < 0.6 && Math.abs(c.lon - lo) < 0.9); });
+    capSprites.forEach(sp => { const [la, lo] = sp.userData.ll; sp.userData.voted = cities.some(c => Math.abs(c.lat - la) < 0.6 && Math.abs(c.lon - lo) < 0.9); });
   }
   const UP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10v11H3V10h4zm0 0 4-8a3 3 0 0 1 3 3v4h5.5a2 2 0 0 1 2 2.3l-1.4 8A2 2 0 0 1 18.1 21H7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg>';
   const DN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 14V3h4v11h-4zm0 0-4 8a3 3 0 0 1-3-3v-4H4.5a2 2 0 0 1-2-2.3l1.4-8A2 2 0 0 1 5.9 3H17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg>';
@@ -277,7 +280,8 @@ export function createGlobe(host, opts = {}) {
   function layout(t) {
     const dist = camera.position.length();
     const k = THREE.MathUtils.clamp((dist - R) / (R * 1.6), 0.28, 1.5); // keeps points a similar size on screen
-    sizeCapitals(THREE.MathUtils.clamp(((dist - R) / (R * 1.5)) * 2.3, 0.14, 5.5)); // grows as you zoom out, so names stay readable even fully zoomed out
+    const capF2 = THREE.MathUtils.clamp(dist / 1750, 0.9, 10); // about 13px on screen at every zoom, so names stay readable zoomed in and fully out
+    sizeCapitals(capF2);
     camDir.copy(camera.position).normalize();
     points.forEach(p => {
       p.group.getWorldPosition(p.world);
@@ -328,6 +332,23 @@ export function createGlobe(host, opts = {}) {
       p.label.classList.toggle('on', on);
       if (on) { boxes.push(b); p.label.style.transform = `translate(${p.sx.toFixed(1)}px,${(p.sy + dy).toFixed(1)}px) translate(-50%,0)`; }
     });
+    // capital names: placed in priority order; one that would overlap another name or a city label stays hidden
+    {
+      const wpp = (2 * dist * Math.tan((camera.fov * Math.PI) / 360)) / H, ppc = (0.547 * capF) / wpp; // screen px per canvas px
+      const cb = [];
+      capSprites.forEach((sp, i) => {
+        tmp.copy(capPos[i]).applyMatrix4(earth.matrixWorld);
+        let on = tmp.clone().normalize().dot(camDir) > 0.16 && !sp.userData.voted;
+        if (on) {
+          tmp.project(camera);
+          const x = (tmp.x + 1) / 2 * W, y = (1 - tmp.y) / 2 * H;
+          const b = { x0: x - 4, x1: x + sp.userData.tw * ppc + 4, y0: y - 30 * ppc, y1: y + 30 * ppc };
+          if (b.x1 < 0 || b.x0 > W || b.y1 < 0 || b.y0 > H || boxes.some(o => b.x0 < o.x1 && b.x1 > o.x0 && b.y0 < o.y1 && b.y1 > o.y0) || cb.some(o => b.x0 < o.x1 && b.x1 > o.x0 && b.y0 < o.y1 && b.y1 > o.y0)) on = false;
+          else cb.push(b);
+        }
+        sp.visible = on;
+      });
+    }
     // floating thumbnails of the most liked images, never on top of another city's point
     const shownPts = points.filter(p => !p.hidden);
     let budget = W < 700 ? 14 : 30;
