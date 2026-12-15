@@ -81,10 +81,13 @@ export function createGlobe(host, opts = {}) {
   }
   function paintCountries(weights) {
     const cx = paint.getContext('2d');
-    cx.fillStyle = '#17171d';
+    // oceans: deep blue, a little lighter towards the equator
+    const sea = cx.createLinearGradient(0, 0, 0, TH);
+    sea.addColorStop(0, '#0a1626'); sea.addColorStop(0.5, '#123049'); sea.addColorStop(1, '#0a1626');
+    cx.fillStyle = sea;
     cx.fillRect(0, 0, TW, TH);
-    // land a touch lighter than the sea
-    cx.fillStyle = '#212129';
+    // land: dark grey
+    cx.fillStyle = '#25262d';
     Object.values(COUNTRIES).forEach(c => { ringPath(cx, c.r); cx.fill('evenodd'); });
     Object.entries(weights).forEach(([cc, t]) => {
       const c = COUNTRIES[cc];
@@ -132,7 +135,7 @@ export function createGlobe(host, opts = {}) {
     }));
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
-    earth.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.34 })));
+    earth.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.13 })));
   }
 
   // capitals: small dots, short code and name; resized in layout() so they keep their size on screen
@@ -162,6 +165,7 @@ export function createGlobe(host, opts = {}) {
       s.scale.set(420, 52.5, 1);
       s.position.copy(latLonToVector3(lat, lon, R + 30));
       earth.add(s);
+      s.userData.ll = [lat, lon];
       capSprites.push(s);
     });
     earth.add(dot);
@@ -253,6 +257,8 @@ export function createGlobe(host, opts = {}) {
     const w = {};
     Object.entries(by).forEach(([k, x]) => { w[k] = Math.sqrt(Math.max(0.5, score(x)) / max); });
     paintCountries(w);
+    // a capital with votes gets the red label instead of its plain white name
+    capSprites.forEach(sp => { const [la, lo] = sp.userData.ll; sp.visible = !cities.some(c => Math.abs(c.lat - la) < 0.6 && Math.abs(c.lon - lo) < 0.9); });
   }
   const UP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10v11H3V10h4zm0 0 4-8a3 3 0 0 1 3 3v4h5.5a2 2 0 0 1 2 2.3l-1.4 8A2 2 0 0 1 18.1 21H7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg>';
   const DN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 14V3h4v11h-4zm0 0-4 8a3 3 0 0 1-3-3v-4H4.5a2 2 0 0 1-2-2.3l1.4-8A2 2 0 0 1 5.9 3H17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg>';
@@ -271,7 +277,7 @@ export function createGlobe(host, opts = {}) {
   function layout(t) {
     const dist = camera.position.length();
     const k = THREE.MathUtils.clamp((dist - R) / (R * 1.6), 0.28, 1.5); // keeps points a similar size on screen
-    sizeCapitals(THREE.MathUtils.clamp((dist - R) / (R * 1.5), 0.12, 1));
+    sizeCapitals(THREE.MathUtils.clamp((dist - R) / (R * 1.5), 0.12, 2.4)); // grows as you zoom out, so names stay readable
     camDir.copy(camera.position).normalize();
     points.forEach(p => {
       p.group.getWorldPosition(p.world);
@@ -310,11 +316,17 @@ export function createGlobe(host, opts = {}) {
     // city labels under their points, busiest first; one that would overlap another stays hidden
     const boxes = [];
     points.forEach(p => {
-      let on = !p.hidden;
-      const b = { x0: p.sx - p.labelW / 2 - 4, x1: p.sx + p.labelW / 2 + 4, y0: p.sy + 12, y1: p.sy + 34 };
-      if (on && boxes.some(o => b.x0 < o.x1 && b.x1 > o.x0 && b.y0 < o.y1 && b.y1 > o.y0)) on = false;
+      // a label that would overlap another moves down a row (or above its point) instead of disappearing
+      let on = !p.hidden, b = null, dy = 14;
+      if (on) {
+        on = false;
+        for (const d of [14, 38, -40, 62, -64]) {
+          const t = { x0: p.sx - p.labelW / 2 - 4, x1: p.sx + p.labelW / 2 + 4, y0: p.sy + d - 2, y1: p.sy + d + 20 };
+          if (!boxes.some(o => t.x0 < o.x1 && t.x1 > o.x0 && t.y0 < o.y1 && t.y1 > o.y0)) { b = t; dy = d; on = true; break; }
+        }
+      }
       p.label.classList.toggle('on', on);
-      if (on) { boxes.push(b); p.label.style.transform = `translate(${p.sx.toFixed(1)}px,${(p.sy + 14).toFixed(1)}px) translate(-50%,0)`; }
+      if (on) { boxes.push(b); p.label.style.transform = `translate(${p.sx.toFixed(1)}px,${(p.sy + dy).toFixed(1)}px) translate(-50%,0)`; }
     });
     // floating thumbnails of the most liked images, never on top of another city's point
     const shownPts = points.filter(p => !p.hidden);
