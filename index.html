@@ -122,7 +122,8 @@
       // shouldCreateUser: false: only accounts that already exist get a link (the two readers are added in Supabase)
       const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname } });
       btn.disabled = false;
-      msg.textContent = error ? 'Could not send the link: ' + error.message : 'Check your inbox: the link signs you in on this device.';
+      msg.textContent = !error ? 'Check your inbox: the link signs you in on this device.'
+        : /signups not allowed/i.test(error.message) ? 'This address has no access.' : 'Could not send the link: ' + error.message;
     };
     document.querySelectorAll('.out').forEach(b => b.onclick = async () => { if (sb) await sb.auth.signOut(); location.href = location.pathname; });
     document.querySelectorAll('[data-r]').forEach(b => b.onclick = () => {
