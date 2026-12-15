@@ -83,7 +83,7 @@ export function createGlobe(host, opts = {}) {
     const cx = paint.getContext('2d');
     // oceans: deep blue, a little lighter towards the equator
     const sea = cx.createLinearGradient(0, 0, 0, TH);
-    sea.addColorStop(0, '#0a1626'); sea.addColorStop(0.5, '#123049'); sea.addColorStop(1, '#0a1626');
+    sea.addColorStop(0, '#223f5c'); sea.addColorStop(0.5, '#3d6a8c'); sea.addColorStop(1, '#223f5c');
     cx.fillStyle = sea;
     cx.fillRect(0, 0, TW, TH);
     // land: dark grey
@@ -277,7 +277,7 @@ export function createGlobe(host, opts = {}) {
   function layout(t) {
     const dist = camera.position.length();
     const k = THREE.MathUtils.clamp((dist - R) / (R * 1.6), 0.28, 1.5); // keeps points a similar size on screen
-    sizeCapitals(THREE.MathUtils.clamp((dist - R) / (R * 1.5), 0.12, 2.4)); // grows as you zoom out, so names stay readable
+    sizeCapitals(THREE.MathUtils.clamp(((dist - R) / (R * 1.5)) * 2.3, 0.14, 5.5)); // grows as you zoom out, so names stay readable even fully zoomed out
     camDir.copy(camera.position).normalize();
     points.forEach(p => {
       p.group.getWorldPosition(p.world);
