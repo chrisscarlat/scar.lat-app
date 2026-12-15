@@ -1,10 +1,12 @@
 // The dashboard globe. Built on the Designers Drinks globe (mood/globe.html): three.js + OrbitControls,
 // capitals with short codes, grid and continent outlines, starfield, sun placed by the current time,
 // slow auto-rotation that slows over Europe and the US, pauses on drag and resumes after 20 seconds.
-// Here the globe is light, and red points show where votes came from (city centres only).
+// Here the globe is dark with fine white meridians, as in the original; countries are traced, and a country
+// with more cities and more likes is tinted and hatched more strongly. Red points show where votes came from.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { CAPITALS, OUTLINES } from './globe-data.js';
+import { CAPITALS } from './globe-data.js';
+import { COUNTRIES } from './countries.js';
 
 const R = 3000;
 const RESUME_MS = 20000;
@@ -65,44 +67,113 @@ export function createGlobe(host, opts = {}) {
     scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 1.6, sizeAttenuation: false, transparent: true, opacity: 0.8 })));
   }
 
-  // globe body, very light
-  earth.add(new THREE.Mesh(new THREE.SphereGeometry(R, 96, 96), new THREE.MeshLambertMaterial({ color: 0xf7f6f2 })));
-  const glow = new THREE.Mesh(new THREE.SphereGeometry(R * 1.035, 64, 64), new THREE.MeshBasicMaterial({ color: 0xdfe6ff, transparent: true, opacity: 0.08, side: THREE.BackSide }));
+  // globe body: dark, painted from a canvas so voted countries can be tinted and hatched
+  const TW = 4096, TH = 2048;
+  const paint = document.createElement('canvas');
+  paint.width = TW; paint.height = TH;
+  const bodyTex = new THREE.CanvasTexture(paint);
+  bodyTex.colorSpace = THREE.SRGBColorSpace;
+  bodyTex.anisotropy = 8;
+  const px = (lat, lon) => [((lon + 180) / 360) * TW, ((90 - lat) / 180) * TH];
+  function ringPath(cx, rings) {
+    cx.beginPath();
+    rings.forEach(r => r.forEach(([la, lo], i) => { const [x, y] = px(la, lo); i ? cx.lineTo(x, y) : cx.moveTo(x, y); }));
+  }
+  function paintCountries(weights) {
+    const cx = paint.getContext('2d');
+    cx.fillStyle = '#17171d';
+    cx.fillRect(0, 0, TW, TH);
+    // land a touch lighter than the sea
+    cx.fillStyle = '#212129';
+    Object.values(COUNTRIES).forEach(c => { ringPath(cx, c.r); cx.fill('evenodd'); });
+    Object.entries(weights).forEach(([cc, t]) => {
+      const c = COUNTRIES[cc];
+      if (!c) return;
+      cx.save();
+      ringPath(cx, c.r);
+      cx.fillStyle = `rgba(255,43,43,${(0.07 + 0.2 * t).toFixed(3)})`;
+      cx.fill('evenodd');
+      cx.clip('evenodd');
+      // hatching: closer and stronger lines for more cities and more likes
+      const gap = 13 - 8 * t;
+      cx.strokeStyle = `rgba(255,90,90,${(0.3 + 0.45 * t).toFixed(3)})`;
+      cx.lineWidth = 0.9 + 0.5 * t;
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+      c.r.forEach(r => r.forEach(([la, lo]) => { const [x, y] = px(la, lo); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }));
+      cx.beginPath();
+      for (let k = x0 - (y1 - y0); k < x1; k += gap) { cx.moveTo(k, y1); cx.lineTo(k + (y1 - y0), y0); }
+      cx.stroke();
+      cx.restore();
+    });
+    bodyTex.needsUpdate = true;
+  }
+  paintCountries({});
+  earth.add(new THREE.Mesh(new THREE.SphereGeometry(R, 128, 96), new THREE.MeshBasicMaterial({ map: bodyTex })));
+  const glow = new THREE.Mesh(new THREE.SphereGeometry(R * 1.035, 64, 64), new THREE.MeshBasicMaterial({ color: 0x8fa2ff, transparent: true, opacity: 0.07, side: THREE.BackSide }));
   scene.add(glow);
 
-  // grid, equator, prime meridian, continents
-  const line = (pts, mat, loop) => earth.add(new (loop ? THREE.LineLoop : THREE.Line)(new THREE.BufferGeometry().setFromPoints(pts), mat));
-  const gridMat = new THREE.LineBasicMaterial({ color: 0x16161a, transparent: true, opacity: 0.07 });
-  const majorMat = new THREE.LineBasicMaterial({ color: 0x16161a, transparent: true, opacity: 0.16 });
-  for (let lat = -75; lat <= 75; lat += 15) { if (lat) { const p = []; for (let lon = -180; lon <= 180; lon += 3) p.push(latLonToVector3(lat, lon, R + 4)); line(p, gridMat); } }
-  for (let lon = -180; lon < 180; lon += 15) { if (lon) { const p = []; for (let lat = -90; lat <= 90; lat += 3) p.push(latLonToVector3(lat, lon, R + 4)); line(p, gridMat); } }
+  // fine white meridians and parallels every 15°, equator and prime meridian a little stronger
+  const line = (pts, mat) => earth.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), mat));
+  const gridMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.11 });
+  const majorMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.3 });
+  for (let lat = -75; lat <= 75; lat += 15) { if (lat) { const p = []; for (let lon = -180; lon <= 180; lon += 2) p.push(latLonToVector3(lat, lon, R + 4)); line(p, gridMat); } }
+  for (let lon = -180; lon < 180; lon += 15) { if (lon) { const p = []; for (let lat = -90; lat <= 90; lat += 2) p.push(latLonToVector3(lat, lon, R + 4)); line(p, gridMat); } }
   { const p = []; for (let lon = -180; lon <= 180; lon += 2) p.push(latLonToVector3(0, lon, R + 5)); line(p, majorMat); }
   { const p = []; for (let lat = -90; lat <= 90; lat += 2) p.push(latLonToVector3(lat, 0, R + 5)); line(p, majorMat); }
-  const contMat = new THREE.LineBasicMaterial({ color: 0x3a3a40, transparent: true, opacity: 0.5 });
-  OUTLINES.forEach(c => line(c.map(([la, lo]) => latLonToVector3(la, lo, R + 8)), contMat, true));
 
-  // capitals: small dots + short codes, as in the reference
+  // country borders, traced as crisp lines (one geometry for all of them)
   {
-    const dot = new THREE.InstancedMesh(new THREE.SphereGeometry(7, 10, 10), new THREE.MeshBasicMaterial({ color: 0x55555c }), CAPITALS.length);
+    const v = [];
+    Object.values(COUNTRIES).forEach(c => c.r.forEach(r => {
+      for (let i = 0; i < r.length - 1; i++) {
+        const a = latLonToVector3(r[i][0], r[i][1], R + 6), b = latLonToVector3(r[i + 1][0], r[i + 1][1], R + 6);
+        v.push(a.x, a.y, a.z, b.x, b.y, b.z);
+      }
+    }));
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+    earth.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.34 })));
+  }
+
+  // capitals: small dots, short code and name; resized in layout() so they keep their size on screen
+  const capSprites = [], capPos = [];
+  let capDots = null, capF = 1;
+  {
+    const dot = new THREE.InstancedMesh(new THREE.SphereGeometry(7, 10, 10), new THREE.MeshBasicMaterial({ color: 0xd8d8dc }), CAPITALS.length);
     const m = new THREE.Matrix4();
-    CAPITALS.forEach(([code, , lat, lon], i) => {
+    CAPITALS.forEach(([code, name, lat, lon], i) => {
       m.makeTranslation(latLonToVector3(lat, lon, R + 10));
       dot.setMatrixAt(i, m);
+      capPos.push(latLonToVector3(lat, lon, R + 10));
       const cv = document.createElement('canvas');
-      cv.width = 256; cv.height = 96;
+      cv.width = 768; cv.height = 96;
       const cx = cv.getContext('2d');
-      cx.font = '600 52px Geist, Helvetica, Arial, sans-serif';
-      cx.fillStyle = 'rgba(22,22,26,.72)';
       cx.textBaseline = 'middle';
-      cx.fillText(code, 140, 48); // starts right of the dot
+      cx.font = '700 46px Geist, Helvetica, Arial, sans-serif';
+      cx.fillStyle = 'rgba(255,255,255,.86)';
+      cx.fillText(code, 402, 50); // starts right of the dot (the sprite is centred on it)
+      const w = cx.measureText(code).width;
+      cx.font = '400 40px Geist, Helvetica, Arial, sans-serif';
+      cx.fillStyle = 'rgba(255,255,255,.5)';
+      cx.fillText(name, 402 + w + 14, 50);
       const tex = new THREE.CanvasTexture(cv);
       tex.anisotropy = 4;
       const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
-      s.scale.set(150, 56, 1);
+      s.scale.set(420, 52.5, 1);
       s.position.copy(latLonToVector3(lat, lon, R + 30));
       earth.add(s);
+      capSprites.push(s);
     });
     earth.add(dot);
+    capDots = dot;
+  }
+  function sizeCapitals(f) {
+    if (Math.abs(f - capF) < 0.01) return;
+    capF = f;
+    capSprites.forEach(s => s.scale.set(420 * f, 52.5 * f, 1));
+    const m = new THREE.Matrix4(), sc = new THREE.Vector3(f, f, f), q = new THREE.Quaternion();
+    capPos.forEach((v, i) => capDots.setMatrixAt(i, m.compose(v, q, sc)));
+    capDots.instanceMatrix.needsUpdate = true;
   }
 
   // ---- controls ----
@@ -129,7 +200,7 @@ export function createGlobe(host, opts = {}) {
   let points = []; // {city, group, dot, rings, local, world, sx, sy, front, hidden, members, thumbs}
 
   function clearPoints() {
-    points.forEach(p => { earth.remove(p.group); p.dot.material.dispose(); p.rings.forEach(r => r.material.dispose()); p.thumbs.forEach(t => t.el.remove()); });
+    points.forEach(p => { earth.remove(p.group); p.dot.material.dispose(); p.rings.forEach(r => r.material.dispose()); p.thumbs.forEach(t => t.el.remove()); p.label.remove(); });
     points = [];
   }
 
@@ -148,15 +219,20 @@ export function createGlobe(host, opts = {}) {
         return r;
       });
       earth.add(group);
+      const label = document.createElement('div');
+      label.className = 'g-city';
+      label.setAttribute('aria-hidden', 'true');
+      layer.appendChild(label);
       const thumbs = city.images.slice(0, 5).map((im, j) => {
         const el = document.createElement('button');
         el.type = 'button';
         el.className = 'g-thumb';
         el.tabIndex = -1; // the city list below is the keyboard path
         el.setAttribute('aria-hidden', 'true');
-        el.innerHTML = '<img alt="" decoding="async" loading="lazy">';
-        el.firstChild.src = im.thumb;
-        el.firstChild.onerror = () => { el.classList.add('broken'); };
+        el.innerHTML = '<span class="im"><img alt="" decoding="async" loading="lazy"></span><span class="ct"><span>' + UP + im.likes + '</span>' + (im.dislikes ? '<span>' + DN + im.dislikes + '</span>' : '') + '</span>';
+        const img = el.querySelector('img');
+        img.src = im.thumb;
+        img.onerror = () => { el.classList.add('broken'); };
         el.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') onHover(solo(p), e.clientX, e.clientY, 'thumb'); });
         el.addEventListener('pointerdown', e => { lastPointerType = e.pointerType; });
         el.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') onHover(null); });
@@ -164,11 +240,29 @@ export function createGlobe(host, opts = {}) {
         layer.appendChild(el);
         return { el, j, phase: Math.random() * Math.PI * 2 };
       });
-      const p = { city, group, dot, rings, local, world: new THREE.Vector3(), sx: 0, sy: 0, front: false, hidden: false, members: [], thumbs, phase: Math.random() * 6.28, total: city.votes };
+      const p = { city, group, dot, rings, label, local, world: new THREE.Vector3(), sx: 0, sy: 0, front: false, hidden: false, members: [], thumbs, phase: Math.random() * 6.28, total: city.votes };
       p.members = [p];
       points.push(p);
     });
     points.sort((a, b) => b.city.votes - a.city.votes);
+    // countries: more cities and more likes → stronger tint and denser hatching
+    const by = {};
+    cities.forEach(c => { if (!c.cc) return; const k = c.cc.toUpperCase(); (by[k] = by[k] || { likes: 0, dislikes: 0, cities: 0 }); by[k].likes += c.likes || 0; by[k].dislikes += c.dislikes || 0; by[k].cities++; });
+    const score = x => x.likes + 0.4 * x.dislikes + 2 * (x.cities - 1);
+    const max = Math.max(1, ...Object.values(by).map(score));
+    const w = {};
+    Object.entries(by).forEach(([k, x]) => { w[k] = Math.sqrt(Math.max(0.5, score(x)) / max); });
+    paintCountries(w);
+  }
+  const UP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10v11H3V10h4zm0 0 4-8a3 3 0 0 1 3 3v4h5.5a2 2 0 0 1 2 2.3l-1.4 8A2 2 0 0 1 18.1 21H7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg>';
+  const DN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 14V3h4v11h-4zm0 0-4 8a3 3 0 0 1-3-3v-4H4.5a2 2 0 0 1-2-2.3l1.4-8A2 2 0 0 1 5.9 3H17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg>';
+  function labelHTML(p) {
+    if (p.members.length > 1) {
+      const l = p.members.reduce((s, q) => s + (q.city.likes || 0), 0), d = p.members.reduce((s, q) => s + (q.city.dislikes || 0), 0);
+      return '<b>' + p.members.length + ' cities</b><span>' + UP + l + '</span><span>' + DN + d + '</span><em>' + (l + d) + '</em>';
+    }
+    const c = p.city;
+    return '<b>' + c.name.replace(/[&<>]/g, '') + '</b><span>' + UP + (c.likes || 0) + '</span><span>' + DN + (c.dislikes || 0) + '</span><em>' + c.votes + '</em>';
   }
 
   // ---- projection, clusters, thumbnails ----
@@ -177,6 +271,7 @@ export function createGlobe(host, opts = {}) {
   function layout(t) {
     const dist = camera.position.length();
     const k = THREE.MathUtils.clamp((dist - R) / (R * 1.6), 0.28, 1.5); // keeps points a similar size on screen
+    sizeCapitals(THREE.MathUtils.clamp((dist - R) / (R * 1.5), 0.12, 1));
     camDir.copy(camera.position).normalize();
     points.forEach(p => {
       p.group.getWorldPosition(p.world);
@@ -200,6 +295,10 @@ export function createGlobe(host, opts = {}) {
       p.hidden = !(p.front && !p.leader);
       p.group.visible = !p.hidden;
       p.size = (16 + 9 * Math.sqrt(p.total)) * k;
+      if (!p.hidden) {
+        const key = p.members.length + ':' + p.total;
+        if (p.labelKey !== key) { p.label.innerHTML = labelHTML(p); p.labelKey = key; p.labelW = p.label.offsetWidth || 120; }
+      }
       p.dot.scale.setScalar(p.size);
       p.rings.forEach((r, i) => {
         if (still) { r.scale.setScalar(p.size); r.material.opacity = 0.18 - i * 0.05; return; }
@@ -207,6 +306,15 @@ export function createGlobe(host, opts = {}) {
         r.scale.setScalar(p.size * (1 + (Math.sin(w) * 0.5 + 0.5) * 0.7));
         r.material.opacity = (Math.sin(w) * 0.5 + 0.5) * (0.34 - i * 0.09);
       });
+    });
+    // city labels under their points, busiest first; one that would overlap another stays hidden
+    const boxes = [];
+    points.forEach(p => {
+      let on = !p.hidden;
+      const b = { x0: p.sx - p.labelW / 2 - 4, x1: p.sx + p.labelW / 2 + 4, y0: p.sy + 12, y1: p.sy + 34 };
+      if (on && boxes.some(o => b.x0 < o.x1 && b.x1 > o.x0 && b.y0 < o.y1 && b.y1 > o.y0)) on = false;
+      p.label.classList.toggle('on', on);
+      if (on) { boxes.push(b); p.label.style.transform = `translate(${p.sx.toFixed(1)}px,${(p.sy + 14).toFixed(1)}px) translate(-50%,0)`; }
     });
     // floating thumbnails of the most liked images, never on top of another city's point
     const shownPts = points.filter(p => !p.hidden);
@@ -223,7 +331,8 @@ export function createGlobe(host, opts = {}) {
           const a = (j / Math.max(n, 1)) * Math.PI * 2 + (still ? 0.6 : t * 0.12 + th.phase * 0.05) - Math.PI / 2;
           const bob = still ? 0 : Math.sin(t * 0.9 + th.phase) * 4;
           x = p.sx + Math.cos(a) * rPx; y = p.sy + Math.sin(a) * rPx * 0.8 + bob;
-          on = x > 0 && y > 0 && x < W && y < H && !shownPts.some(q => q !== p && Math.hypot(q.sx - x, q.sy - y) < clear);
+          on = x > 0 && y > 0 && x < W && y < H && !shownPts.some(q => q !== p && Math.hypot(q.sx - x, q.sy - y) < clear) &&
+            !boxes.some(o => x + 22 > o.x0 && x - 22 < o.x1 && y + 38 > o.y0 && y - 20 < o.y1);
         }
         th.el.classList.toggle('on', on);
         if (on) th.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`;

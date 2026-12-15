@@ -56,11 +56,21 @@
     .g-canvas{display:block;width:100%;height:100%;cursor:grab}
     .g-canvas:active{cursor:grabbing}
     .g-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-    .g-thumb{position:absolute;left:0;top:0;width:40px;height:40px;padding:0;border:2px solid #fff;border-radius:10px;overflow:hidden;background:#d8d6d0;
-      box-shadow:0 6px 18px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .45s ease;cursor:pointer}
+    .g-thumb{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:0;border:0;background:none;color:#fff;
+      opacity:0;pointer-events:none;transition:opacity .45s ease;cursor:pointer;font:inherit}
+    .g-thumb .im{display:block;width:30px;height:30px;border:1px solid rgba(255,255,255,.92);border-radius:3px;overflow:hidden;background:#3a3a42;box-shadow:0 4px 14px rgba(0,0,0,.45)}
     .g-thumb.on{opacity:1;pointer-events:auto}
     .g-thumb img{width:100%;height:100%;object-fit:cover;display:block}
     .g-thumb.broken img{display:none}
+    .g-thumb .ct,.g-city{display:flex;align-items:center;gap:6px;white-space:nowrap;font-size:9.5px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums;
+      background:rgba(12,12,16,.82);border:1px solid rgba(255,255,255,.14);border-radius:3px;padding:3px 4px}
+    .g-thumb .ct span,.g-city span{display:inline-flex;align-items:center;gap:2px}
+    .g-thumb svg,.g-city svg{width:9px;height:9px;flex:none}
+    .g-city{position:absolute;left:0;top:0;color:#fff;font-size:10.5px;padding:3px 6px;gap:7px;opacity:0;transition:opacity .3s ease}
+    .g-city.on{opacity:1}
+    .g-city b{font-weight:600}
+    .g-city span{color:rgba(255,255,255,.72);font-weight:500}
+    .g-city em{font-style:normal;color:#ff6b6b;font-weight:700;border-left:1px solid rgba(255,255,255,.2);padding-left:6px}
     .g-top{position:absolute;left:22px;top:18px;right:22px;display:flex;justify-content:space-between;gap:16px;pointer-events:none}
     .g-top h2{color:#f0f0f2;margin:0}
     .g-top p{font-size:12px;color:#a3a39e;max-width:320px;text-align:right}
@@ -116,7 +126,7 @@
       .globe-wrap{margin:8px -16px 0;border-radius:0}
       #globe{height:62vh;min-height:380px}
       .g-top p{display:none}
-      .g-thumb{width:44px;height:44px}
+      .g-thumb .im{width:34px;height:34px}
       .panel{top:auto;left:0;right:0;bottom:0;width:auto;max-height:82vh;border-radius:22px 22px 0 0;transform:translateY(105%)}
       .panel.open{transform:none}
       .p-handle{display:block;padding:10px 0 2px;touch-action:none;cursor:grab}
@@ -160,7 +170,7 @@
       <section class="globe-wrap" aria-labelledby="h-globe">
         <div id="globe" aria-describedby="g-desc"></div>
         <div class="g-top">
-          <div><h2 id="h-globe">Where the votes come from</h2><div class="g-key" aria-hidden="true"><i></i>Votes from a city: the bigger, the more votes</div></div>
+          <div><h2 id="h-globe">Where the votes come from</h2><div class="g-key" aria-hidden="true"><i></i>Votes from a city: the bigger, the more votes. Countries with more cities and likes are hatched more strongly</div></div>
           <p id="g-desc">Drag to turn, scroll or pinch to zoom. Point at a city or an image for details, click a red point for every vote. The same data is in the city list below.</p>
         </div>
         <a class="g-skip" href="#h-cities">Skip to the city list</a>
@@ -353,9 +363,17 @@
         c.notes = c.rows.filter(r => r.reason);
         const pos = c.city && !String(c.key).startsWith('country|') && c.key !== 'proxy' ? whereIs(c.city, c.cc) : null;
         if (pos) { c.lat = pos[0]; c.lon = pos[1]; }
-        const liked = new Map();
-        c.rows.forEach(r => { if (r.vote === 'like' && !isVideo(r.image)) liked.set(r.image, (liked.get(r.image) || 0) + 1); });
-        c.images = [...liked.entries()].sort((a, b) => b[1] - a[1]).map(([u, n]) => ({ thumb: imgUrl(u), n }));
+        // per image: likes and dislikes from this city; the globe shows the liked ones with both numbers
+        const per = new Map();
+        c.rows.forEach(r => {
+          if ((r.vote !== 'like' && r.vote !== 'dislike') || isVideo(r.image)) return;
+          const x = per.get(r.image) || { likes: 0, dislikes: 0 };
+          x[r.vote === 'like' ? 'likes' : 'dislikes']++;
+          per.set(r.image, x);
+        });
+        c.images = [...per.entries()].filter(([, x]) => x.likes > 0)
+          .sort((a, b) => b[1].likes - a[1].likes || a[1].dislikes - b[1].dislikes)
+          .map(([u, x]) => ({ thumb: imgUrl(u), n: x.likes, likes: x.likes, dislikes: x.dislikes }));
       });
       return list.sort((a, b) => b.votes - a.votes || a.name.localeCompare(b.name));
     }
