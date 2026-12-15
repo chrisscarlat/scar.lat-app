@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Visitors and likes · scar.lat</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="https://scar.lat/fav/fav.svg">
+  <link rel="stylesheet" href="https://scar.lat/assets/geist.css">
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}
+    :root{--ink:#16161a;--mut:#6b6b66;--line:#e6e4df;--bg:#fff;--soft:#f5f4f1;--b1:#16161a;--b2:#b5b3ad}
+    @media (prefers-color-scheme:dark){:root{--ink:#f0f0f2;--mut:#a3a39e;--line:#2a2a30;--bg:#0e0e12;--soft:#18181d;--b1:#f0f0f2;--b2:#6a6a72}}
+    html{background:var(--bg);color:var(--ink)}
+    body{font-family:Geist,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+    header{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:22px 28px;text-transform:uppercase;font-size:14px;font-weight:600}
+    header a{color:inherit;text-decoration:none}
+    main{max-width:1180px;margin:0 auto;padding:24px 28px 80px}
+    h1{font-size:clamp(34px,5vw,64px);letter-spacing:-.03em;line-height:1;font-weight:700}
+    h2{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin-bottom:12px}
+    .lede{color:var(--mut);margin-top:10px;max-width:620px}
+    button,.btn{font:600 14px/1 Geist,Helvetica,Arial,sans-serif;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:12px 18px;cursor:pointer;display:inline-flex;align-items:center;gap:10px}
+    button:hover{border-color:var(--ink)}
+    button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+    .login{margin-top:40px;display:flex;flex-wrap:wrap;gap:12px}
+    .note{margin-top:18px;color:var(--mut);font-size:13px}
+    .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:36px 0 24px}
+    .bar .sp{flex:1}
+    .demo{background:#fff4c2;color:#3a3000;padding:10px 14px;border-radius:10px;font-weight:600;margin-top:16px}
+    .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+    .tile{background:var(--soft);border-radius:14px;padding:18px}
+    .tile b{display:block;font-size:34px;letter-spacing:-.02em;line-height:1.1;font-variant-numeric:tabular-nums}
+    .tile span{color:var(--mut);font-size:13px}
+    .card{margin-top:40px}
+    .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:40px}
+    table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+    th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+    th{font-size:12px;color:var(--mut);font-weight:600}
+    td.n,th.n{text-align:right;width:70px}
+    td img{width:44px;height:44px;object-fit:cover;border-radius:6px;display:block;background:var(--soft)}
+    .chart{position:relative}
+    .chart svg{display:block;width:100%;height:220px;overflow:visible}
+    .legend{display:flex;gap:18px;font-size:13px;color:var(--mut);margin-bottom:8px}
+    .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+    .tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12px;padding:8px 10px;border-radius:8px;white-space:nowrap;opacity:0;transform:translate(-50%,-110%)}
+    .tip.on{opacity:1}
+    .empty{color:var(--mut);padding:12px 0}
+    details summary{cursor:pointer;color:var(--mut);font-size:13px;margin-top:10px}
+    @media (max-width:640px){header,main{padding-left:16px;padding-right:16px}}
+  </style>
+</head>
+<body>
+  <header><a href="https://scar.lat/">Chris Scarlat</a><span id="who"></span></header>
+  <main id="main">
+    <h1>Visitors and likes</h1>
+    <p class="lede">Likes and dislikes on scar.lat, where they come from and what people wrote. No IP address is stored: only country and city.</p>
+    <div id="demo" class="demo" hidden>Sample data for preview only. Sign in to see the real numbers.</div>
+
+    <section id="signin" hidden>
+      <div class="login">
+        <button type="button" data-p="google"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Sign in with Google</button>
+        <button type="button" data-p="linkedin_oidc"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#0A66C2" d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.34V9h3.42v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z"/></svg>Sign in with LinkedIn</button>
+      </div>
+      <p class="note">Only chris@cultural.design can see the numbers. Other accounts can sign in but get nothing back.</p>
+    </section>
+
+    <section id="denied" hidden>
+      <p class="lede" style="margin-top:32px">This account (<b id="denied-mail"></b>) has no access. Sign in with chris@cultural.design.</p>
+      <div class="login"><button type="button" class="out">Sign out</button></div>
+    </section>
+
+    <section id="dash" hidden>
+      <div class="bar" role="group" aria-label="Time range">
+        <button type="button" data-r="7" aria-pressed="false">7 days</button>
+        <button type="button" data-r="30" aria-pressed="true">30 days</button>
+        <button type="button" data-r="90" aria-pressed="false">90 days</button>
+        <button type="button" data-r="0" aria-pressed="false">All time</button>
+        <span class="sp"></span>
+        <button type="button" class="out">Sign out</button>
+      </div>
+      <div class="tiles" id="tiles"></div>
+      <section class="card" aria-labelledby="h-days"><h2 id="h-days">Likes and dislikes per day</h2>
+        <div class="legend"><span><i style="background:var(--b1)"></i>Likes</span><span><i style="background:var(--b2)"></i>Dislikes</span></div>
+        <div class="chart" id="chart"></div>
+        <details><summary>Show as a table</summary><div id="days-table"></div></details>
+      </section>
+      <div class="grid2">
+        <section class="card" aria-labelledby="h-places"><h2 id="h-places">Where people are</h2><div id="places"></div></section>
+        <section class="card" aria-labelledby="h-projects"><h2 id="h-projects">Projects</h2><div id="projects"></div></section>
+      </div>
+      <div class="grid2">
+        <section class="card" aria-labelledby="h-images"><h2 id="h-images">Most liked images</h2><div id="images"></div></section>
+        <section class="card" aria-labelledby="h-notes"><h2 id="h-notes">What people wrote</h2><div id="notes"></div></section>
+      </div>
+      <div class="grid2">
+        <section class="card" aria-labelledby="h-dev"><h2 id="h-dev">Devices</h2><div id="devices"></div></section>
+        <section class="card" aria-labelledby="h-lang"><h2 id="h-lang">Languages</h2><div id="langs"></div></section>
+      </div>
+    </section>
+  </main>
+
+  <script src="config.js"></script>
+  <script type="module">
+    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/+esm';
+    const C = window.SCAR_APP, $ = s => document.querySelector(s);
+    const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const DEMO = new URLSearchParams(location.search).has('demo');
+    const sb = C.supabaseAnonKey.startsWith('PASTE') ? null : createClient(C.supabaseUrl, C.supabaseAnonKey);
+    let ROWS = [], RANGE = 30;
+    const show = id => ['signin', 'denied', 'dash'].forEach(x => $('#' + x).hidden = x !== id);
+
+    document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => {
+      if (!sb) { alert('Add the public anon key to config.js first.'); return; }
+      sb.auth.signInWithOAuth({ provider: b.dataset.p, options: { redirectTo: location.origin + location.pathname } });
+    });
+    document.querySelectorAll('.out').forEach(b => b.onclick = async () => { if (sb) await sb.auth.signOut(); location.href = location.pathname; });
+    document.querySelectorAll('[data-r]').forEach(b => b.onclick = () => {
+      RANGE = +b.dataset.r;
+      document.querySelectorAll('[data-r]').forEach(o => o.setAttribute('aria-pressed', String(o === b)));
+      render();
+    });
+
+    async function load() {
+      const out = [];
+      for (let from = 0; ; from += 1000) {
+        const { data, error } = await sb.from('scarlat_votes')
+          .select('created_at,image,project,vote,device,lang,country,city,location,via_proxy,reason,reason_vote')
+          .order('created_at', { ascending: false }).range(from, from + 999);
+        if (error) throw error;
+        out.push(...data);
+        if (data.length < 1000) break;
+      }
+      return out;
+    }
+
+    function sample() { // preview only, clearly marked on screen
+      const P = ['Grover', 'ALEPH ALPHA', 'Stegreif Orchestra', 'DISTRICT BERLIN', 'Roa', 'Logos'];
+      const L = [['Berlin', 'Germany'], ['Hamburg', 'Germany'], ['Bucharest', 'Romania'], ['Zurich', 'Switzerland'], [null, 'Netherlands'], ['Seoul', 'South Korea']];
+      const r = [], now = Date.now();
+      for (let i = 0; i < 260; i++) {
+        const l = L[i % L.length], p = P[(i * 7) % P.length], v = (i % 5) ? 'like' : 'dislike';
+        r.push({ created_at: new Date(now - (i * 37 % 60) * 864e5).toISOString(), image: 'https://scar.lat/img/' + ['grover.jpg', 'metabolic.jpg', 'iehana.webp', 'dstoq.webp', 'mozilla.webp'][i % 5],
+          project: p, vote: i % 23 === 0 ? 'none' : v, device: i % 3 ? 'desktop' : 'mobile', lang: ['en', 'de', 'ro'][i % 3], country: l[1], city: l[0],
+          location: l[0] ? l[0] + ', ' + l[1] : l[1], via_proxy: false, reason: i % 23 === 0 ? 'Sample note ' + i : null, reason_vote: i % 23 === 0 ? 'like' : null });
+      }
+      return r;
+    }
+
+    const day = d => d.slice(0, 10);
+    function table(head, rows, empty) {
+      if (!rows.length) return '<p class="empty">' + (empty || 'Nothing yet.') + '</p>';
+      return '<table><thead><tr>' + head.map(h => '<th' + (h.n ? ' class="n"' : '') + '>' + h.t + '</th>').join('') + '</tr></thead><tbody>' +
+        rows.map(r => '<tr>' + r.map((c, i) => '<td' + (head[i].n ? ' class="n"' : '') + '>' + c + '</td>').join('') + '</tr>').join('') + '</tbody></table>';
+    }
+    function count(rows, key) {
+      const m = new Map();
+      rows.forEach(r => { const k = key(r); if (k == null) return; const o = m.get(k) || { k, like: 0, dislike: 0 }; if (r.vote === 'like') o.like++; if (r.vote === 'dislike') o.dislike++; m.set(k, o); });
+      return [...m.values()].sort((a, b) => (b.like + b.dislike) - (a.like + a.dislike));
+    }
+    const imgUrl = u => !u ? '' : /^https?:/.test(u) ? u : 'https://scar.lat/' + u.replace(/^\.?\//, '');
+
+    function render() {
+      const since = RANGE ? Date.now() - RANGE * 864e5 : 0;
+      const rows = ROWS.filter(r => new Date(r.created_at).getTime() >= since);
+      const votes = rows.filter(r => r.vote !== 'none');
+      const likes = votes.filter(r => r.vote === 'like').length, dislikes = votes.length - likes;
+      const places = new Set(votes.filter(r => !r.via_proxy && r.country).map(r => r.location)).size;
+      const notes = rows.filter(r => r.reason);
+      $('#tiles').innerHTML = [[likes, 'Likes'], [dislikes, 'Dislikes'], [votes.length ? Math.round(likes / votes.length * 100) + '%' : '·', 'Like rate'], [places, 'Places'], [notes.length, 'Notes']]
+        .map(([v, l]) => '<div class="tile"><b>' + v + '</b><span>' + l + '</span></div>').join('');
+
+      // per day, stacked likes + dislikes
+      const n = RANGE || Math.max(1, Math.ceil((Date.now() - Math.min(...votes.map(r => +new Date(r.created_at)), Date.now())) / 864e5) + 1);
+      const days = [];
+      for (let i = n - 1; i >= 0; i--) { const d = new Date(Date.now() - i * 864e5).toISOString().slice(0, 10); days.push({ d, like: 0, dislike: 0 }); }
+      const idx = Object.fromEntries(days.map((x, i) => [x.d, i]));
+      votes.forEach(r => { const i = idx[day(r.created_at)]; if (i != null) days[i][r.vote]++; });
+      const max = Math.max(1, ...days.map(x => x.like + x.dislike)), W = 1000, H = 200, bw = W / days.length, g = Math.min(2, bw * .2);
+      let s = '<svg viewBox="0 0 ' + W + ' ' + (H + 24) + '" preserveAspectRatio="none" role="img" aria-label="Likes and dislikes per day, see the table below">';
+      [0, .5, 1].forEach(t => s += '<line x1="0" x2="' + W + '" y1="' + (H - H * t) + '" y2="' + (H - H * t) + '" stroke="var(--line)" stroke-width="1" vector-effect="non-scaling-stroke"/>');
+      days.forEach((x, i) => {
+        const hl = H * x.like / max, hd = H * x.dislike / max, X = i * bw + g / 2, w = Math.max(1, bw - g);
+        if (hl) s += '<rect x="' + X + '" y="' + (H - hl) + '" width="' + w + '" height="' + hl + '" fill="var(--b1)" rx="2"/>';
+        if (hd) s += '<rect x="' + X + '" y="' + (H - hl - hd - (hl ? 2 : 0)) + '" width="' + w + '" height="' + hd + '" fill="var(--b2)" rx="2"/>';
+        s += '<rect class="hit" data-i="' + i + '" x="' + (i * bw) + '" y="0" width="' + bw + '" height="' + H + '" fill="transparent"/>';
+      });
+      s += '</svg><div class="tip" id="tip"></div>';
+      $('#chart').innerHTML = s + '<div style="display:flex;justify-content:space-between;color:var(--mut);font-size:12px"><span>' + days[0].d + '</span><span>max ' + max + ' a day</span><span>' + days[days.length - 1].d + '</span></div>';
+      const tip = $('#tip'), svg = $('#chart svg');
+      svg.querySelectorAll('.hit').forEach(h => {
+        h.onmouseenter = () => { const x = days[+h.dataset.i], r = svg.getBoundingClientRect(); tip.innerHTML = '<b>' + x.d + '</b><br>' + x.like + ' likes · ' + x.dislike + ' dislikes';
+          tip.style.left = ((+h.dataset.i + .5) / days.length * r.width) + 'px'; tip.style.top = '40px'; tip.classList.add('on'); };
+        h.onmouseleave = () => tip.classList.remove('on');
+      });
+      $('#days-table').innerHTML = table([{ t: 'Day' }, { t: 'Likes', n: 1 }, { t: 'Dislikes', n: 1 }], days.filter(x => x.like || x.dislike).reverse().map(x => [x.d, x.like, x.dislike]));
+
+      const T = rows2 => rows2.map(o => [esc(o.k), o.like, o.dislike]);
+      $('#places').innerHTML = table([{ t: 'Place' }, { t: 'Likes', n: 1 }, { t: 'Dislikes', n: 1 }], T(count(votes, r => r.via_proxy ? 'Unknown (VPN or proxy)' : (r.location || 'Unknown')).slice(0, 25)));
+      $('#projects').innerHTML = table([{ t: 'Project' }, { t: 'Likes', n: 1 }, { t: 'Dislikes', n: 1 }], T(count(votes, r => r.project || 'Other').slice(0, 25)));
+      $('#images').innerHTML = table([{ t: '' }, { t: 'Image' }, { t: 'Likes', n: 1 }, { t: 'Dislikes', n: 1 }],
+        count(votes, r => r.image).sort((a, b) => b.like - a.like).slice(0, 15).map(o => ['<img src="' + esc(imgUrl(o.k)) + '" alt="" loading="lazy">', '<a href="' + esc(imgUrl(o.k)) + '" target="_blank" rel="noopener">' + esc(o.k.split('/').pop()) + '</a>', o.like, o.dislike]));
+      $('#notes').innerHTML = table([{ t: 'Note' }, { t: 'Vote' }, { t: 'Where' }, { t: 'Day' }],
+        notes.slice(0, 40).map(r => [esc(r.reason), esc(r.reason_vote || ''), esc(r.via_proxy ? 'VPN or proxy' : (r.location || '')), day(r.created_at)]), 'No notes yet.');
+      $('#devices').innerHTML = table([{ t: 'Device' }, { t: 'Likes', n: 1 }, { t: 'Dislikes', n: 1 }], T(count(votes, r => r.device || 'Unknown')));
+      $('#langs').innerHTML = table([{ t: 'Language' }, { t: 'Likes', n: 1 }, { t: 'Dislikes', n: 1 }], T(count(votes, r => r.lang || 'Unknown')));
+    }
+
+    async function start() {
+      if (DEMO) { $('#demo').hidden = false; ROWS = sample(); show('dash'); render(); return; }
+      if (!sb) { show('signin'); return; }
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session) { show('signin'); return; }
+      const mail = (session.user.email || '').toLowerCase();
+      $('#who').textContent = mail;
+      if (mail !== C.owner) { $('#denied-mail').textContent = mail; show('denied'); return; }
+      try { ROWS = await load(); show('dash'); render(); }
+      catch (e) { show('dash'); $('#tiles').innerHTML = '<p class="empty">Could not read the data: ' + esc(e.message) + '. Has supabase-access.sql been run?</p>'; }
+    }
+    if (sb) sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_IN') start(); });
+    start();
+  </script>
+</body>
+</html>
