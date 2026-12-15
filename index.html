@@ -120,7 +120,7 @@
       if (!sb) { msg.textContent = 'The public anon key is missing in config.js.'; return; }
       btn.disabled = true; msg.textContent = 'Sending…';
       // shouldCreateUser: false: only accounts that already exist get a link (the two readers are added in Supabase)
-      const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname } });
+      const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: window.location.origin } });
       btn.disabled = false;
       msg.textContent = !error ? 'Check your inbox: the link signs you in on this device.'
         : /signups not allowed/i.test(error.message) ? 'This address has no access.' : 'Could not send the link: ' + error.message;

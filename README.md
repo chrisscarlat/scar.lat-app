@@ -17,7 +17,7 @@ Dashboard: https://supabase.com/dashboard/project/dcfuliyfkbeyqmumfagp
 3. **The two readers.** Authentication > Users > Add user > Send invitation, once for each reader address.
    The app never creates accounts (`shouldCreateUser: false`), so a link is only sent to these two.
 4. **Email sign-in.** Authentication > Sign In / Providers > Email: enabled (it is the default).
-5. **Allowed addresses.** Authentication > URL configuration > Redirect URLs: add `https://app.scar.lat`
+5. **Allowed addresses.** Authentication > URL configuration > Redirect URLs: add `https://app.scar.lat` (the exact value the app sends)
    (and `http://localhost:8792` to test locally).
 6. **Hosting.** GitHub Pages from this repo (`CNAME` = app.scar.lat).
    DNS for scar.lat is at DreamHost: add `CNAME app -> chrisscarlat.github.io`.
