@@ -7,6 +7,7 @@
   <meta name="robots" content="noindex, nofollow">
   <link rel="icon" href="https://scar.lat/fav/fav.svg">
   <link rel="stylesheet" href="https://scar.lat/assets/geist.css">
+  <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
   <style>
     *{margin:0;padding:0;box-sizing:border-box}
     :root{--ink:#16161a;--mut:#6b6b66;--line:#e6e4df;--bg:#fff;--soft:#f5f4f1;--b1:#16161a;--b2:#b5b3ad}
@@ -49,6 +50,80 @@
     .tip.on{opacity:1}
     .empty{color:var(--mut);padding:12px 0}
     details summary{cursor:pointer;color:var(--mut);font-size:13px;margin-top:10px}
+    /* globe */
+    .globe-wrap{position:relative;margin:8px -28px 0;border-radius:22px;overflow:hidden;background:#07070b;color:#f0f0f2}
+    #globe{position:relative;height:min(76vh,780px);min-height:420px;touch-action:none;user-select:none;-webkit-user-select:none}
+    .g-canvas{display:block;width:100%;height:100%;cursor:grab}
+    .g-canvas:active{cursor:grabbing}
+    .g-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+    .g-thumb{position:absolute;left:0;top:0;width:40px;height:40px;padding:0;border:2px solid #fff;border-radius:10px;overflow:hidden;background:#d8d6d0;
+      box-shadow:0 6px 18px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .45s ease;cursor:pointer}
+    .g-thumb.on{opacity:1;pointer-events:auto}
+    .g-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+    .g-thumb.broken img{display:none}
+    .g-top{position:absolute;left:22px;top:18px;right:22px;display:flex;justify-content:space-between;gap:16px;pointer-events:none}
+    .g-top h2{color:#f0f0f2;margin:0}
+    .g-top p{font-size:12px;color:#a3a39e;max-width:320px;text-align:right}
+    .g-key{display:flex;align-items:center;gap:8px;font-size:12px;color:#c9c9c4;margin-top:6px}
+    .g-key i{width:10px;height:10px;border-radius:50%;background:#ff2b2b;box-shadow:0 0 0 4px rgba(255,43,43,.25)}
+    .g-skip{position:absolute;left:22px;bottom:16px;color:#c9c9c4;font-size:12px}
+    .gcard{position:fixed;z-index:30;width:min(320px,calc(100vw - 24px));background:#fff;color:#16161a;border-radius:16px;padding:16px;box-shadow:0 18px 50px rgba(0,0,0,.28);
+      opacity:0;transform:translateY(6px);transition:opacity .2s ease,transform .2s ease;pointer-events:none}
+    .gcard.on{opacity:1;transform:none;pointer-events:auto}
+    .gcard h3{font-size:17px;letter-spacing:-.01em;line-height:1.2}
+    .gcard .sub{color:#6b6b66;font-size:12px;margin-top:2px}
+    .gcard .nums{display:flex;gap:14px;margin:12px 0 8px;font-size:13px;font-variant-numeric:tabular-nums}
+    .gcard .nums b{font-size:20px;display:block;letter-spacing:-.02em}
+    .gcard ul{list-style:none;max-height:180px;overflow:auto;border-top:1px solid #e6e4df}
+    .gcard li{font-size:13px;padding:7px 0;border-bottom:1px solid #e6e4df}
+    .gcard li span{display:block;color:#6b6b66;font-size:11px}
+    .gcard .row{display:flex;gap:8px;margin-top:10px}
+    .gcard button{padding:9px 14px;font-size:13px;background:#fff;color:#16161a;border-color:#e6e4df}
+    .gcard .x{position:absolute;right:10px;top:10px;width:32px;height:32px;padding:0;justify-content:center;border:0}
+    .gcard .x[hidden]{display:none}
+    /* side panel, a bottom sheet on phones */
+    .panel{position:fixed;z-index:40;top:12px;right:12px;bottom:12px;width:min(440px,calc(100vw - 24px));background:var(--bg);color:var(--ink);border-radius:22px;
+      box-shadow:0 24px 70px rgba(0,0,0,.3);display:flex;flex-direction:column;transform:translateX(calc(100% + 24px));transition:transform .45s cubic-bezier(.2,.8,.2,1);visibility:hidden}
+    .panel.open{transform:none;visibility:visible}
+    .p-handle{display:none}
+    .p-head{padding:22px 22px 14px;border-bottom:1px solid var(--line);position:relative}
+    .p-head h2{font-size:24px;letter-spacing:-.02em;text-transform:none;color:var(--ink);margin:0;outline:none}
+    .p-head p{color:var(--mut);font-size:13px;margin-top:4px}
+    .p-head .x{position:absolute;right:14px;top:16px;width:40px;height:40px;padding:0;justify-content:center}
+    .p-list{list-style:none;overflow:auto;padding:6px 22px 22px;flex:1;overscroll-behavior:contain}
+    .p-list li{display:grid;grid-template-columns:64px 1fr;gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}
+    .p-list .th{width:64px;height:64px;border-radius:10px;object-fit:cover;background:var(--soft);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--mut)}
+    .p-list .v{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:13px}
+    .p-list .v svg{width:15px;height:15px}
+    .p-list .v.dislike{color:var(--mut)}
+    .p-list .pr{font-size:14px;margin-top:2px}
+    .p-list q{display:block;margin-top:6px;font-size:14px;quotes:"“" "”"}
+    .p-list .meta{color:var(--mut);font-size:12px;margin-top:6px}
+    .scrim{position:fixed;inset:0;z-index:35;background:rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .3s}
+    .scrim.on{opacity:1;pointer-events:auto}
+    /* plain city list */
+    .clist{list-style:none;border-top:1px solid var(--line)}
+    .clist>li{padding:12px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:1fr auto;gap:4px 16px;align-items:baseline}
+    .clist .c-open{border:0;padding:0;background:none;font-size:16px;font-weight:600;border-radius:4px;text-align:left}
+    .clist .c-open:hover{text-decoration:underline}
+    .clist .c-open:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+    .clist .n{color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums}
+    .clist details{grid-column:1/-1}
+    .clist details ul{list-style:none;margin:6px 0 0 0}
+    .clist details li{font-size:14px;padding:4px 0}
+    .clist details li span{color:var(--mut);font-size:12px}
+    @media (max-width:700px){
+      .globe-wrap{margin:8px -16px 0;border-radius:0}
+      #globe{height:62vh;min-height:380px}
+      .g-top p{display:none}
+      .g-thumb{width:44px;height:44px}
+      .panel{top:auto;left:0;right:0;bottom:0;width:auto;max-height:82vh;border-radius:22px 22px 0 0;transform:translateY(105%)}
+      .panel.open{transform:none}
+      .p-handle{display:block;padding:10px 0 2px;touch-action:none;cursor:grab}
+      .p-handle i{display:block;width:42px;height:5px;border-radius:3px;background:var(--line);margin:0 auto}
+      .p-head{padding-top:8px}
+    }
+    @media (prefers-reduced-motion:reduce){.panel,.gcard,.g-thumb,.scrim{transition:none}}
     @media (max-width:640px){header,main{padding-left:16px;padding-right:16px}}
   </style>
 </head>
@@ -82,14 +157,22 @@
         <span class="sp"></span>
         <button type="button" class="out">Sign out</button>
       </div>
-      <div class="tiles" id="tiles"></div>
+      <section class="globe-wrap" aria-labelledby="h-globe">
+        <div id="globe" aria-describedby="g-desc"></div>
+        <div class="g-top">
+          <div><h2 id="h-globe">Where the votes come from</h2><div class="g-key" aria-hidden="true"><i></i>Votes from a city: the bigger, the more votes</div></div>
+          <p id="g-desc">Drag to turn, scroll or pinch to zoom. Point at a city or an image for details, click a red point for every vote. The same data is in the city list below.</p>
+        </div>
+        <a class="g-skip" href="#h-cities">Skip to the city list</a>
+      </section>
+      <div class="tiles" id="tiles" style="margin-top:24px"></div>
       <section class="card" aria-labelledby="h-days"><h2 id="h-days">Likes and dislikes per day</h2>
         <div class="legend"><span><i style="background:var(--b1)"></i>Likes</span><span><i style="background:var(--b2)"></i>Dislikes</span></div>
         <div class="chart" id="chart"></div>
         <details><summary>Show as a table</summary><div id="days-table"></div></details>
       </section>
       <div class="grid2">
-        <section class="card" aria-labelledby="h-places"><h2 id="h-places">Where people are</h2><div id="places"></div></section>
+        <section class="card" aria-labelledby="h-cities"><h2 id="h-cities" tabindex="-1">Cities</h2><div id="cities"></div></section>
         <section class="card" aria-labelledby="h-projects"><h2 id="h-projects">Projects</h2><div id="projects"></div></section>
       </div>
       <div class="grid2">
@@ -103,9 +186,26 @@
     </section>
   </main>
 
+  <div class="gcard" id="gcard" aria-hidden="true">
+    <button type="button" class="x" id="gcard-x" aria-label="Close" hidden>✕</button>
+    <div id="gcard-body"></div>
+  </div>
+  <div class="scrim" id="scrim"></div>
+  <aside class="panel" id="panel" role="dialog" aria-modal="false" aria-labelledby="p-title" aria-hidden="true">
+    <div class="p-handle" id="p-handle" aria-hidden="true"><i></i></div>
+    <div class="p-head">
+      <h2 id="p-title" tabindex="-1"></h2>
+      <p id="p-sub"></p>
+      <button type="button" class="x" id="p-x" aria-label="Close the list of votes">✕</button>
+    </div>
+    <ol class="p-list" id="p-list"></ol>
+  </aside>
+
   <script src="config.js"></script>
   <script type="module">
     import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/+esm';
+    import { createGlobe } from './globe.js';
+    import { CAPITALS, PLACES } from './globe-data.js';
     const C = window.SCAR_APP, $ = s => document.querySelector(s);
     const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const DEMO = new URLSearchParams(location.search).has('demo');
@@ -132,12 +232,13 @@
       render();
     });
 
+    const COLS = 'created_at,image,project,vote,device,lang,country,country_code,city,location,via_proxy,reason,reason_vote';
     async function load() {
+      let cols = COLS + ',time_open_s';
       const out = [];
       for (let from = 0; ; from += 1000) {
-        const { data, error } = await sb.from('scarlat_votes')
-          .select('created_at,image,project,vote,device,lang,country,city,location,via_proxy,reason,reason_vote')
-          .order('created_at', { ascending: false }).range(from, from + 999);
+        let { data, error } = await sb.from('scarlat_votes').select(cols).order('created_at', { ascending: false }).range(from, from + 999);
+        if (error && /time_open_s/.test(error.message)) { cols = COLS; from -= 1000; continue; } // column not added yet
         if (error) throw error;
         out.push(...data);
         if (data.length < 1000) break;
@@ -145,17 +246,68 @@
       return out;
     }
 
-    function sample() { // preview only, clearly marked on screen
-      const P = ['Grover', 'ALEPH ALPHA', 'Stegreif Orchestra', 'DISTRICT BERLIN', 'Roa', 'Logos'];
-      const L = [['Berlin', 'Germany'], ['Hamburg', 'Germany'], ['Bucharest', 'Romania'], ['Zurich', 'Switzerland'], [null, 'Netherlands'], ['Seoul', 'South Korea']];
+    // Sample data for the preview (?demo). Clearly marked on screen; never mixed with real data.
+    function sample() {
+      let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      const L = [['Berlin', 'Germany', 'DE', 30], ['Potsdam', 'Germany', 'DE', 4], ['Hamburg', 'Germany', 'DE', 9], ['Munich', 'Germany', 'DE', 8], ['Bucharest', 'Romania', 'RO', 14],
+        ['Cluj-Napoca', 'Romania', 'RO', 6], ['Zurich', 'Switzerland', 'CH', 7], ['Vienna', 'Austria', 'AT', 5], ['Amsterdam', 'Netherlands', 'NL', 6], ['London', 'United Kingdom', 'GB', 8],
+        ['Paris', 'France', 'FR', 4], ['Copenhagen', 'Denmark', 'DK', 3], ['Lisbon', 'Portugal', 'PT', 3], ['New York', 'United States', 'US', 7], ['San Francisco', 'United States', 'US', 5],
+        ['Toronto', 'Canada', 'CA', 2], ['São Paulo', 'Brazil', 'BR', 2], ['Seoul', 'South Korea', 'KR', 4], ['Tokyo', 'Japan', 'JP', 3], ['Sydney', 'Australia', 'AU', 2],
+        [null, 'Netherlands', 'NL', 2], ['proxy', null, null, 4]];
+      const IM = [['img/grover.jpg', 'Grover'], ['img/metabolic.jpg', 'Metabolic'], ['img/iehana.webp', 'IEHANA™ Cosmetics'], ['img/dstoq.webp', 'DSTOQ'], ['img/mozilla.jpg', 'Mozilla'],
+        ['img/coee.jpg', 'College of Extraordinary Experiences'], ['img/district-home.jpg', 'DISTRICT BERLIN'], ['img/stegreif.jpg', 'Stegreif Orchestra'], ['img/tedx.jpg', 'TEDx Amsterdam'],
+        ['img/realfarm-1.jpg', 'Real Farm Game'], ['img/financefox.webp', 'FinanceFox'], ['img/amorf.gif', 'amorf']];
+      const NOTES = ['Sample: love the colours', 'Sample: the logo feels too heavy', 'Sample: great type', 'Sample: would hire', 'Sample: not my style', 'Sample: beautiful photo'];
       const r = [], now = Date.now();
-      for (let i = 0; i < 260; i++) {
-        const l = L[i % L.length], p = P[(i * 7) % P.length], v = (i % 5) ? 'like' : 'dislike';
-        r.push({ created_at: new Date(now - (i * 37 % 60) * 864e5).toISOString(), image: 'https://scar.lat/img/' + ['grover.jpg', 'metabolic.jpg', 'iehana.webp', 'dstoq.webp', 'mozilla.webp'][i % 5],
-          project: p, vote: i % 23 === 0 ? 'none' : v, device: i % 3 ? 'desktop' : 'mobile', lang: ['en', 'de', 'ro'][i % 3], country: l[1], city: l[0],
-          location: l[0] ? l[0] + ', ' + l[1] : l[1], via_proxy: false, reason: i % 23 === 0 ? 'Sample note ' + i : null, reason_vote: i % 23 === 0 ? 'like' : null });
+      L.forEach(([city, country, cc, n]) => {
+        for (let i = 0; i < n * 2; i++) {
+          const im = IM[Math.floor(Math.pow(rnd(), 1.6) * IM.length)];
+          const v = rnd() < 0.78 ? 'like' : 'dislike';
+          const note = rnd() < 0.12 ? NOTES[Math.floor(rnd() * NOTES.length)] : null;
+          const proxy = city === 'proxy';
+          r.push({ created_at: new Date(now - Math.floor(rnd() * 100 * 864e5)).toISOString(), image: '/' + im[0], project: im[1], vote: v,
+            device: rnd() < 0.4 ? 'mobile' : 'desktop', lang: ['en', 'de', 'ro'][Math.floor(rnd() * 3)],
+            country: proxy ? null : country, country_code: proxy ? null : cc, city: proxy ? null : city,
+            location: proxy ? 'Unknown (VPN/proxy)' : city ? city + ', ' + country : country, via_proxy: proxy,
+            reason: note, reason_vote: note ? v : null, time_open_s: rnd() < 0.3 ? null : Math.round(8 + Math.pow(rnd(), 2) * 900) });
+        }
+      });
+      return r.sort((a, b) => b.created_at.localeCompare(a.created_at));
+    }
+
+    // ---- where a city is: built-in capitals and common cities, then a cached lookup (city centre only) ----
+    const norm = x => String(x || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
+    const KNOWN = new Map();
+    CAPITALS.forEach(([, n, la, lo]) => KNOWN.set(norm(n), [la, lo]));
+    PLACES.forEach(([n, la, lo]) => KNOWN.set(norm(n), [la, lo]));
+    KNOWN.set('washington', KNOWN.get('washington dc'));
+    const GEO_KEY = 'scar-app-geo-v1';
+    const geoCache = (() => { try { return JSON.parse(localStorage.getItem(GEO_KEY) || '{}'); } catch (e) { return {}; } })();
+    const pending = new Set();
+    function whereIs(city, cc) {
+      const k = norm(city) + '|' + (cc || '');
+      if (geoCache[k] !== undefined) return geoCache[k];
+      if (KNOWN.has(norm(city))) return KNOWN.get(norm(city));
+      if (!DEMO) pending.add(k + '|' + city);
+      return null;
+    }
+    let looking = false;
+    async function lookUpPending() {
+      if (looking || !pending.size) return;
+      looking = true;
+      for (const item of [...pending].slice(0, 60)) {
+        pending.delete(item);
+        const [k, cc, city] = [item.split('|').slice(0, 2).join('|'), item.split('|')[1], item.split('|').slice(2).join('|')];
+        try {
+          const r = await fetch('https://geocoding-api.open-meteo.com/v1/search?count=10&language=en&format=json&name=' + encodeURIComponent(city));
+          const j = await r.json();
+          const hit = (j.results || []).find(x => !cc || x.country_code === cc) || null;
+          geoCache[k] = hit ? [Math.round(hit.latitude * 100) / 100, Math.round(hit.longitude * 100) / 100] : null;
+        } catch (e) { /* try again next time */ }
       }
-      return r;
+      try { localStorage.setItem(GEO_KEY, JSON.stringify(geoCache)); } catch (e) {}
+      looking = false;
+      render();
     }
 
     const day = d => d.slice(0, 10);
@@ -170,6 +322,142 @@
       return [...m.values()].sort((a, b) => (b.like + b.dislike) - (a.like + a.dislike));
     }
     const imgUrl = u => !u ? '' : /^https?:/.test(u) ? u : 'https://scar.lat/' + u.replace(/^\.?\//, '');
+    const isVideo = u => /\.(mp4|webm|mov|m4v)(\?|$)/i.test(u || '');
+    const when = d => new Date(d).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    const spent = s => s == null ? 'not recorded' : s < 60 ? s + ' s' : Math.floor(s / 60) + ' min ' + String(s % 60).padStart(2, '0') + ' s' + (s >= 1800 ? ' (30 min cap)' : '');
+    const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+    const UP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10v11H3V10h4zM7 10l4-8a3 3 0 0 1 3 3v4h5.5a2 2 0 0 1 2 2.3l-1.4 8A2 2 0 0 1 18.1 21H7"/></svg>';
+    const DOWN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 14V3h4v11h-4zM17 14l-4 8a3 3 0 0 1-3-3v-4H4.5a2 2 0 0 1-2-2.3l1.4-8A2 2 0 0 1 5.9 3H17"/></svg>';
+
+    // ---- group the votes by city ----
+    let CITIES = [];
+    function groupCities(rows) {
+      const m = new Map();
+      rows.forEach(r => {
+        if (r.vote === 'none' && !r.reason) return;
+        let key, name, sub;
+        if (r.via_proxy) { key = 'proxy'; name = 'Unknown place'; sub = 'VPN or proxy'; }
+        else if (r.city) { key = norm(r.city) + '|' + (r.country_code || norm(r.country)); name = r.city; sub = r.country || ''; }
+        else if (r.country) { key = 'country|' + norm(r.country); name = r.country; sub = 'City not known'; }
+        else { key = 'unknown'; name = 'Unknown place'; sub = 'No location'; }
+        let c = m.get(key);
+        if (!c) { c = { key, name, sub, city: r.city, cc: r.country_code, rows: [], likes: 0, dislikes: 0, votes: 0 }; m.set(key, c); }
+        c.rows.push(r);
+        if (r.vote === 'like') c.likes++;
+        if (r.vote === 'dislike') c.dislikes++;
+      });
+      const list = [...m.values()];
+      list.forEach(c => {
+        c.votes = c.likes + c.dislikes;
+        c.rows.sort((a, b) => b.created_at.localeCompare(a.created_at));
+        c.notes = c.rows.filter(r => r.reason);
+        const pos = c.city && !String(c.key).startsWith('country|') && c.key !== 'proxy' ? whereIs(c.city, c.cc) : null;
+        if (pos) { c.lat = pos[0]; c.lon = pos[1]; }
+        const liked = new Map();
+        c.rows.forEach(r => { if (r.vote === 'like' && !isVideo(r.image)) liked.set(r.image, (liked.get(r.image) || 0) + 1); });
+        c.images = [...liked.entries()].sort((a, b) => b[1] - a[1]).map(([u, n]) => ({ thumb: imgUrl(u), n }));
+      });
+      return list.sort((a, b) => b.votes - a.votes || a.name.localeCompare(b.name));
+    }
+
+    // ---- globe, hover card, side panel ----
+    let globe = null, cardPinned = false, opener = null, openedAt = 0;
+    const card = $('#gcard'), panel = $('#panel'), scrim = $('#scrim');
+    const touchy = () => window.matchMedia('(hover: none)').matches;
+    function cardHTML(p) {
+      if (p.members.length > 1) {
+        return '<h3>' + plural(p.members.length, 'city') + ' close together</h3><p class="sub">' + plural(p.total, 'vote') + ' in all. Zoom in or click to split them.</p><ul>' +
+          p.members.map(q => '<li>' + esc(q.city.name) + '<span>' + esc(q.city.sub) + ' · ' + plural(q.city.votes, 'vote') + '</span></li>').join('') + '</ul>';
+      }
+      const c = p.city;
+      return '<h3>' + esc(c.name) + '</h3><p class="sub">' + esc(c.sub) + '</p>' +
+        '<div class="nums"><span><b>' + c.votes + '</b>' + (c.votes === 1 ? 'vote' : 'votes') + '</span><span><b>' + c.likes + '</b>likes</span><span><b>' + c.dislikes + '</b>dislikes</span></div>' +
+        (c.notes.length ? '<ul>' + c.notes.map(r => '<li>“' + esc(r.reason) + '”<span>' + esc(r.project || '') + ' · ' + when(r.created_at) + '</span></li>').join('') + '</ul>' : '<p class="sub">No comments yet.</p>') +
+        (cardPinned ? '<div class="row"><button type="button" id="gcard-all">See every vote</button></div>' : '');
+    }
+    function placeCard(x, y) {
+      const w = card.offsetWidth, h = card.offsetHeight, vw = innerWidth, vh = innerHeight;
+      let L = x + 18, T = y + 18;
+      if (L + w > vw - 12) L = x - w - 18;
+      if (L < 12) L = 12;
+      if (T + h > vh - 12) T = Math.max(12, y - h - 18);
+      card.style.left = L + 'px'; card.style.top = T + 'px';
+    }
+    let cardFor = null;
+    function showCard(p, x, y, pinned) {
+      cardPinned = !!pinned; cardFor = p;
+      $('#gcard-body').innerHTML = cardHTML(p);
+      $('#gcard-x').hidden = !pinned;
+      card.setAttribute('aria-hidden', pinned ? 'false' : 'true');
+      card.classList.add('on');
+      placeCard(x, y);
+      const all = $('#gcard-all');
+      if (all) all.onclick = () => { hideCard(); openPanel(p.city.key); };
+    }
+    function hideCard() { card.classList.remove('on'); card.setAttribute('aria-hidden', 'true'); cardPinned = false; cardFor = null; }
+    $('#gcard-x').onclick = hideCard;
+
+    function ensureGlobe() {
+      if (globe) return;
+      globe = createGlobe($('#globe'), {
+        onHover(p, x, y) { if (cardPinned) return; if (p) showCard(p, x, y, false); else hideCard(); },
+        onTap(p, pointerType, source, x, y) {
+          if (!p) { if (cardPinned) hideCard(); return; }
+          if (p.members.length > 1) { hideCard(); globe.zoomInto(p); return; } // split the cluster
+          if (source === 'thumb' && pointerType !== 'mouse') { showCard(p, x, y, true); return; }
+          hideCard();
+          openPanel(p.city.key, null);
+        },
+      });
+      if (DEMO) window.scarGlobe = globe; // preview only: lets the local tests find the points
+    }
+
+    function voteHTML(r) {
+      const v = r.vote === 'like' ? '<span class="v like">' + UP + 'Liked</span>' : r.vote === 'dislike' ? '<span class="v dislike">' + DOWN + 'Disliked</span>' : '<span class="v">Comment only</span>';
+      const th = isVideo(r.image) ? '<span class="th">Video</span>' : '<img class="th" src="' + esc(imgUrl(r.image)) + '" alt="" loading="lazy" decoding="async">';
+      return '<li>' + th + '<div>' + v + '<div class="pr">' + esc(r.project || 'No project') + '</div>' + (r.reason ? '<q>' + esc(r.reason) + '</q>' : '') +
+        '<div class="meta">' + when(r.created_at) + ' · Time on case: ' + spent(r.time_open_s) + '</div></div></li>';
+    }
+    function openPanel(key, from) {
+      const c = CITIES.find(x => x.key === key); if (!c) return;
+      opener = from || document.activeElement;
+      $('#p-title').textContent = c.name;
+      $('#p-sub').textContent = [c.sub, plural(c.votes, 'vote'), plural(c.likes, 'like'), plural(c.dislikes, 'dislike')].filter(Boolean).join(' · ');
+      $('#p-list').innerHTML = c.rows.map(voteHTML).join('');
+      $('#p-list').scrollTop = 0;
+      panel.style.transform = '';
+      panel.classList.add('open'); panel.setAttribute('aria-hidden', 'false'); openedAt = performance.now();
+      if (innerWidth <= 700) scrim.classList.add('on');
+      if (globe && c.lat != null) globe.flyTo(c.key);
+      setTimeout(() => $('#p-title').focus({ preventScroll: true }), 60);
+    }
+    function closePanel() {
+      if (!panel.classList.contains('open')) return;
+      panel.classList.remove('open'); panel.setAttribute('aria-hidden', 'true'); scrim.classList.remove('on'); panel.style.transform = '';
+      if (opener && document.contains(opener) && opener !== document.body) opener.focus({ preventScroll: true });
+      opener = null;
+    }
+    $('#p-x').onclick = closePanel;
+    scrim.onclick = () => { if (performance.now() - openedAt > 500) closePanel(); }; // ignore the click a phone sends right after the opening tap
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (cardPinned || card.classList.contains('on')) hideCard(); else closePanel(); } });
+    // bottom sheet: drag the handle down to close
+    {
+      const h = $('#p-handle'); let y0 = null, dy = 0;
+      h.addEventListener('pointerdown', e => { y0 = e.clientY; dy = 0; h.setPointerCapture(e.pointerId); panel.style.transition = 'none'; });
+      h.addEventListener('pointermove', e => { if (y0 == null) return; dy = Math.max(0, e.clientY - y0); panel.style.transform = 'translateY(' + dy + 'px)'; });
+      const end = () => { if (y0 == null) return; y0 = null; panel.style.transition = ''; if (dy > 100) closePanel(); else panel.style.transform = ''; };
+      h.addEventListener('pointerup', end); h.addEventListener('pointercancel', end);
+    }
+
+    function renderCities() {
+      $('#cities').innerHTML = CITIES.length ? '<ul class="clist">' + CITIES.map(c =>
+        '<li><button type="button" class="c-open" data-k="' + esc(c.key) + '">' + esc(c.name) + (c.sub ? '<span class="vh">, ' + esc(c.sub) + '</span>' : '') + '</button>' +
+        '<span class="n">' + plural(c.votes, 'vote') + ': ' + c.likes + ' up, ' + c.dislikes + ' down</span>' +
+        (c.sub ? '<span class="n" aria-hidden="true" style="grid-column:1">' + esc(c.sub) + '</span>' : '') +
+        (c.notes.length ? '<details><summary>' + plural(c.notes.length, 'comment') + '</summary><ul>' + c.notes.map(r => '<li>“' + esc(r.reason) + '” <span>' + esc(r.project || '') + ', ' + when(r.created_at) + '</span></li>').join('') + '</ul></details>' : '') +
+        '</li>').join('') + '</ul>' : '<p class="empty">No votes in this period.</p>';
+      $('#cities').querySelectorAll('.c-open').forEach(b => b.onclick = () => openPanel(b.dataset.k, b));
+    }
 
     function render() {
       const since = RANGE ? Date.now() - RANGE * 864e5 : 0;
@@ -207,7 +495,12 @@
       $('#days-table').innerHTML = table([{ t: 'Day' }, { t: 'Likes', n: 1 }, { t: 'Dislikes', n: 1 }], days.filter(x => x.like || x.dislike).reverse().map(x => [x.d, x.like, x.dislike]));
 
       const T = rows2 => rows2.map(o => [esc(o.k), o.like, o.dislike]);
-      $('#places').innerHTML = table([{ t: 'Place' }, { t: 'Likes', n: 1 }, { t: 'Dislikes', n: 1 }], T(count(votes, r => r.via_proxy ? 'Unknown (VPN or proxy)' : (r.location || 'Unknown')).slice(0, 25)));
+      CITIES = groupCities(rows);
+      renderCities();
+      ensureGlobe();
+      globe.setData(CITIES.filter(c => c.lat != null && c.votes > 0));
+      lookUpPending();
+      if (panel.classList.contains('open')) closePanel();
       $('#projects').innerHTML = table([{ t: 'Project' }, { t: 'Likes', n: 1 }, { t: 'Dislikes', n: 1 }], T(count(votes, r => r.project || 'Other').slice(0, 25)));
       $('#images').innerHTML = table([{ t: '' }, { t: 'Image' }, { t: 'Likes', n: 1 }, { t: 'Dislikes', n: 1 }],
         count(votes, r => r.image).sort((a, b) => b.like - a.like).slice(0, 15).map(o => ['<img src="' + esc(imgUrl(o.k)) + '" alt="" loading="lazy">', '<a href="' + esc(imgUrl(o.k)) + '" target="_blank" rel="noopener">' + esc(o.k.split('/').pop()) + '</a>', o.like, o.dislike]));
