@@ -29,7 +29,7 @@ export function createGlobe(host, opts = {}) {
   camera.position.set(0, 1400, 8200);
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.setClearColor(0x07070b);
+  renderer.setClearColor(0x030304);
   renderer.domElement.setAttribute('aria-hidden', 'true');
   renderer.domElement.className = 'g-canvas';
   host.appendChild(renderer.domElement);
@@ -81,38 +81,60 @@ export function createGlobe(host, opts = {}) {
   }
   function paintCountries(weights) {
     const cx = paint.getContext('2d');
-    // oceans: deep blue, a little lighter towards the equator
-    const sea = cx.createLinearGradient(0, 0, 0, TH);
-    sea.addColorStop(0, '#223f5c'); sea.addColorStop(0.5, '#3d6a8c'); sea.addColorStop(1, '#223f5c');
-    cx.fillStyle = sea;
+    // the whole globe is black; countries with votes get only a faint red tint (the hatching and borders are vector lines)
+    cx.fillStyle = '#000';
     cx.fillRect(0, 0, TW, TH);
-    // land: dark grey
-    cx.fillStyle = '#25262d';
-    Object.values(COUNTRIES).forEach(c => { ringPath(cx, c.r); cx.fill('evenodd'); });
     Object.entries(weights).forEach(([cc, t]) => {
       const c = COUNTRIES[cc];
       if (!c) return;
       cx.save();
       ringPath(cx, c.r);
-      cx.fillStyle = `rgba(255,43,43,${(0.07 + 0.2 * t).toFixed(3)})`;
+      cx.fillStyle = `rgba(255,43,43,${(0.05 + 0.12 * t).toFixed(3)})`;
       cx.fill('evenodd');
-      cx.clip('evenodd');
-      // hatching: closer and stronger lines for more cities and more likes
-      const gap = 13 - 8 * t;
-      cx.strokeStyle = `rgba(255,90,90,${(0.3 + 0.45 * t).toFixed(3)})`;
-      cx.lineWidth = 0.9 + 0.5 * t;
-      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-      c.r.forEach(r => r.forEach(([la, lo]) => { const [x, y] = px(la, lo); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }));
-      cx.beginPath();
-      for (let k = x0 - (y1 - y0); k < x1; k += gap) { cx.moveTo(k, y1); cx.lineTo(k + (y1 - y0), y0); }
-      cx.stroke();
       cx.restore();
     });
     bodyTex.needsUpdate = true;
   }
   paintCountries({});
+  // hatching of voted countries as real lines on the sphere (sharp at every zoom): diagonal lines in lat/lon, cut to each country's outline
+  let hatchMesh = null;
+  function buildHatch(weights) {
+    if (hatchMesh) { earth.remove(hatchMesh); hatchMesh.geometry.dispose(); hatchMesh = null; }
+    const pos = [], col = [];
+    Object.entries(weights).forEach(([cc, t]) => {
+      const c = COUNTRIES[cc];
+      if (!c) return;
+      const step = 1.3 - 0.75 * t, br = 0.45 + 0.5 * t;
+      let la0 = 90, la1 = -90, lo0 = 180, lo1 = -180;
+      c.r.forEach(r => r.forEach(([la, lo]) => { la0 = Math.min(la0, la); la1 = Math.max(la1, la); lo0 = Math.min(lo0, lo); lo1 = Math.max(lo1, lo); }));
+      for (let k = Math.ceil((la0 - lo1) / step) * step; k < la1 - lo0; k += step) {
+        const xs = [];
+        c.r.forEach(r => {
+          for (let i = 0; i < r.length - 1; i++) {
+            const f1 = r[i][0] - r[i][1] - k, f2 = r[i + 1][0] - r[i + 1][1] - k;
+            if ((f1 < 0) !== (f2 < 0)) xs.push(r[i][1] + (f1 / (f1 - f2)) * (r[i + 1][1] - r[i][1]));
+          }
+        });
+        xs.sort((m, n) => m - n);
+        for (let i = 0; i + 1 < xs.length; i += 2) {
+          const n = Math.max(1, Math.ceil((xs[i + 1] - xs[i]) / 1.5));
+          for (let j = 0; j < n; j++) {
+            const l1 = xs[i] + ((xs[i + 1] - xs[i]) * j) / n, l2 = xs[i] + ((xs[i + 1] - xs[i]) * (j + 1)) / n;
+            const A = latLonToVector3(l1 + k, l1, R + 5), B = latLonToVector3(l2 + k, l2, R + 5);
+            pos.push(A.x, A.y, A.z, B.x, B.y, B.z);
+            col.push(br, br * 0.17, br * 0.17, br, br * 0.17, br * 0.17);
+          }
+        }
+      }
+    });
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    hatchMesh = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ vertexColors: true }));
+    earth.add(hatchMesh);
+  }
   earth.add(new THREE.Mesh(new THREE.SphereGeometry(R, 128, 96), new THREE.MeshBasicMaterial({ map: bodyTex })));
-  const glow = new THREE.Mesh(new THREE.SphereGeometry(R * 1.035, 64, 64), new THREE.MeshBasicMaterial({ color: 0x8fa2ff, transparent: true, opacity: 0.07, side: THREE.BackSide }));
+  const glow = new THREE.Mesh(new THREE.SphereGeometry(R * 1.035, 64, 64), new THREE.MeshBasicMaterial({ color: 0xff2b2b, transparent: true, opacity: 0.05, side: THREE.BackSide }));
   scene.add(glow);
 
   // fine white meridians and parallels every 15°, equator and prime meridian a little stronger
@@ -135,7 +157,7 @@ export function createGlobe(host, opts = {}) {
     }));
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
-    earth.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.13 })));
+    earth.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xff2b2b, transparent: true, opacity: 0.7 })));
   }
 
   // capitals: small dots, short code and name; resized in layout() so they keep their size on screen
@@ -189,13 +211,25 @@ export function createGlobe(host, opts = {}) {
   controls.dampingFactor = 0.06;
   controls.enablePan = false;
   controls.rotateSpeed = 0.45;
-  controls.zoomSpeed = 0.8;
+  controls.zoomSpeed = 0.8; // touch pinch only; the wheel and the trackpad are handled below
+  // Wheel and Mac trackpad pinch: zoom by the height above the surface (not the distance to the centre), so close up it is as gentle as far out,
+  // and glide to the target instead of jumping per event.
+  let zTarget = null;
+  renderer.domElement.addEventListener('wheel', e => {
+    e.preventDefault(); e.stopImmediatePropagation();
+    let dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 100 : 1);
+    dy = Math.max(-90, Math.min(90, dy));
+    const cur = camera.position.length() - R;
+    if (zTarget === null) zTarget = cur;
+    zTarget = Math.min(controls.maxDistance - R, Math.max(controls.minDistance - R, zTarget * Math.exp(dy * (e.ctrlKey ? 0.011 : 0.0042))));
+    pause(); flight = null; resumeLater();
+  }, { capture: true, passive: false });
   controls.minDistance = R * 1.06;
   controls.maxDistance = R * 4.6;
   let rotating = !reduced(), resumeT = 0, flight = null;
   const pause = () => { rotating = false; clearTimeout(resumeT); };
   const resumeLater = () => { clearTimeout(resumeT); if (!reduced()) resumeT = setTimeout(() => { rotating = true; }, RESUME_MS); };
-  controls.addEventListener('start', () => { pause(); flight = null; });
+  controls.addEventListener('start', () => { pause(); flight = null; zTarget = null; });
   controls.addEventListener('end', resumeLater);
 
   // ---- vote points ----
@@ -260,6 +294,7 @@ export function createGlobe(host, opts = {}) {
     const w = {};
     Object.entries(by).forEach(([k, x]) => { w[k] = Math.sqrt(Math.max(0.5, score(x)) / max); });
     paintCountries(w);
+    buildHatch(w);
     // a capital with votes gets the red label instead of its plain white name
     capSprites.forEach(sp => { const [la, lo] = sp.userData.ll; sp.userData.voted = cities.some(c => Math.abs(c.lat - la) < 0.6 && Math.abs(c.lon - lo) < 0.9); });
   }
@@ -279,8 +314,9 @@ export function createGlobe(host, opts = {}) {
   let W = 1, H = 1;
   function layout(t) {
     const dist = camera.position.length();
-    const k = THREE.MathUtils.clamp((dist - R) / (R * 1.6), 0.28, 1.5); // keeps points a similar size on screen
-    const capF2 = THREE.MathUtils.clamp(dist / 1750, 0.9, 10); // about 13px on screen at every zoom, so names stay readable zoomed in and fully out
+    const k = ((2 * dist * Math.tan((camera.fov * Math.PI) / 360)) / H) / 8.5; // red points keep the same size on screen at every zoom
+    const wpp0 = (2 * dist * Math.tan((camera.fov * Math.PI) / 360)) / H; // world units per screen pixel
+    const capF2 = (10 * 96 / 46) * wpp0 / 52.5; // names are 10px on screen at every zoom and window size
     sizeCapitals(capF2);
     camDir.copy(camera.position).normalize();
     points.forEach(p => {
@@ -438,6 +474,13 @@ export function createGlobe(host, opts = {}) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (rotating && !flight && !document.hidden) earth.rotation.y += speed() * dt * 60;
     stepFlight(now);
+    if (flight) zTarget = null;
+    if (zTarget !== null) {
+      const cur = camera.position.length() - R, nx = cur + (zTarget - cur) * (1 - Math.exp(-dt * 11));
+      camera.position.setLength(R + nx);
+      if (Math.abs(zTarget - nx) < 0.5) zTarget = null;
+    }
+    controls.rotateSpeed = 0.45 * THREE.MathUtils.clamp((camera.position.length() - R) / (R * 1.5), 0.14, 1); // dragging is gentler when close
     controls.update();
     earth.updateMatrixWorld();
     layout(now / 1000);
