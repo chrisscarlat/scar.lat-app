@@ -160,9 +160,11 @@ export function createGlobe(host, opts = {}) {
     earth.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xff2b2b, transparent: true, opacity: 0.7 })));
   }
 
-  // capitals: small dots, short code and name; resized in layout() so they keep their size on screen
-  const capSprites = [], capPos = [];
+  // capitals: small dots plus one screen-space label each: the short code, then the city name small and grey, raised like a superscript.
+  // The labels live in the DOM layer (never clipped by the globe) and are placed every frame in layout().
+  const capLabels = [], capPos = [];
   let capDots = null, capF = 1;
+  const escH = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   {
     const dot = new THREE.InstancedMesh(new THREE.SphereGeometry(7, 10, 10), new THREE.MeshBasicMaterial({ color: 0xd8d8dc }), CAPITALS.length);
     const m = new THREE.Matrix4();
@@ -170,28 +172,12 @@ export function createGlobe(host, opts = {}) {
       m.makeTranslation(latLonToVector3(lat, lon, R + 10));
       dot.setMatrixAt(i, m);
       capPos.push(latLonToVector3(lat, lon, R + 10));
-      const cv = document.createElement('canvas');
-      cv.width = 768; cv.height = 96;
-      const cx = cv.getContext('2d');
-      cx.textBaseline = 'middle';
-      cx.font = '700 46px Geist, Helvetica, Arial, sans-serif';
-      cx.shadowColor = 'rgba(0,0,0,.75)'; cx.shadowBlur = 8;
-      cx.fillStyle = 'rgba(255,255,255,.96)';
-      cx.fillText(code, 402, 50); // starts right of the dot (the sprite is centred on it)
-      const w = cx.measureText(code).width;
-      cx.font = '500 40px Geist, Helvetica, Arial, sans-serif';
-      cx.fillStyle = 'rgba(255,255,255,.78)';
-      cx.fillText(name, 402 + w + 14, 50);
-      const nameW = cx.measureText(name).width;
-      const tex = new THREE.CanvasTexture(cv);
-      tex.anisotropy = 4;
-      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
-      s.scale.set(420, 52.5, 1);
-      s.position.copy(latLonToVector3(lat, lon, R + 30));
-      earth.add(s);
-      s.userData.ll = [lat, lon];
-      s.userData.tw = 18 + w + 14 + nameW; // text width in canvas pixels, for overlap checks
-      capSprites.push(s);
+      const el = document.createElement('div');
+      el.className = 'g-cap';
+      el.setAttribute('aria-hidden', 'true');
+      el.innerHTML = '<b>' + escH(code) + '</b><sup>' + escH(name) + '</sup>';
+      layer.appendChild(el);
+      capLabels.push({ el, code, name, ll: [lat, lon], u: 0, w: 0, h: 0, voted: false, op: -1 });
     });
     earth.add(dot);
     capDots = dot;
@@ -199,11 +185,11 @@ export function createGlobe(host, opts = {}) {
   function sizeCapitals(f) {
     if (Math.abs(f - capF) < 0.01) return;
     capF = f;
-    capSprites.forEach(s => s.scale.set(420 * f, 52.5 * f, 1));
     const m = new THREE.Matrix4(), sc = new THREE.Vector3(f, f, f), q = new THREE.Quaternion();
     capPos.forEach((v, i) => capDots.setMatrixAt(i, m.compose(v, q, sc)));
     capDots.instanceMatrix.needsUpdate = true;
   }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { capLabels.forEach(c => { c.w = 0; }); points.forEach(p => { p.w = 0; }); });
 
   // ---- controls ----
   const controls = new OrbitControls(camera, renderer.domElement);
@@ -261,7 +247,7 @@ export function createGlobe(host, opts = {}) {
       });
       earth.add(group);
       const label = document.createElement('div');
-      label.className = 'g-city';
+      label.className = 'g-cap g-v';
       label.setAttribute('aria-hidden', 'true');
       layer.appendChild(label);
       const thumbs = city.images.slice(0, 5).map((im, j) => {
@@ -270,7 +256,7 @@ export function createGlobe(host, opts = {}) {
         el.className = 'g-thumb';
         el.tabIndex = -1; // the city list below is the keyboard path
         el.setAttribute('aria-hidden', 'true');
-        el.innerHTML = '<span class="im"><img alt="" decoding="async" loading="lazy"></span><span class="ct"><span>' + UP + im.likes + '</span>' + (im.dislikes ? '<span>' + DN + im.dislikes + '</span>' : '') + '</span>';
+        el.innerHTML = '<span class="imw"><span class="im"><img alt="" decoding="async" loading="lazy"></span>' + (im.notes ? '<span class="cb" title="' + im.notes + (im.notes === 1 ? ' comment' : ' comments') + '">' + im.notes + '</span>' : '') + '</span><span class="ct"><span>' + UP + im.likes + '</span>' + (im.dislikes ? '<span>' + DN + im.dislikes + '</span>' : '') + '</span>';
         const img = el.querySelector('img');
         img.src = im.thumb;
         img.onerror = () => { el.classList.add('broken'); };
@@ -281,7 +267,7 @@ export function createGlobe(host, opts = {}) {
         layer.appendChild(el);
         return { el, j, phase: Math.random() * Math.PI * 2 };
       });
-      const p = { city, group, dot, rings, label, local, world: new THREE.Vector3(), sx: 0, sy: 0, front: false, hidden: false, members: [], thumbs, phase: Math.random() * 6.28, total: city.votes };
+      const p = { city, group, dot, rings, label, local, world: new THREE.Vector3(), sx: 0, sy: 0, front: false, hidden: false, members: [], u: 0, w: 0, h: 0, op: -1, thumbs, phase: Math.random() * 6.28, total: city.votes };
       p.members = [p];
       points.push(p);
     });
@@ -296,17 +282,20 @@ export function createGlobe(host, opts = {}) {
     paintCountries(w);
     buildHatch(w);
     // a capital with votes gets the red label instead of its plain white name
-    capSprites.forEach(sp => { const [la, lo] = sp.userData.ll; sp.userData.voted = cities.some(c => Math.abs(c.lat - la) < 0.6 && Math.abs(c.lon - lo) < 0.9); });
+    capLabels.forEach(sp => { const [la, lo] = sp.ll; sp.voted = cities.some(c => Math.abs(c.lat - la) < 0.6 && Math.abs(c.lon - lo) < 0.9); });
   }
   const UP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10v11H3V10h4zm0 0 4-8a3 3 0 0 1 3 3v4h5.5a2 2 0 0 1 2 2.3l-1.4 8A2 2 0 0 1 18.1 21H7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg>';
   const DN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 14V3h4v11h-4zm0 0-4 8a3 3 0 0 1-3-3v-4H4.5a2 2 0 0 1-2-2.3l1.4-8A2 2 0 0 1 5.9 3H17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg>';
+  // short code for a city: the capital's own code when it is one, else the first three letters of its name
+  const plain = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  function codeFor(c) {
+    const cap = CAPITALS.find(k => Math.abs(k[2] - c.lat) < 0.6 && Math.abs(k[3] - c.lon) < 0.9);
+    return cap ? cap[0] : (plain(c.name).replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase() || '···');
+  }
   function labelHTML(p) {
-    if (p.members.length > 1) {
-      const l = p.members.reduce((s, q) => s + (q.city.likes || 0), 0), d = p.members.reduce((s, q) => s + (q.city.dislikes || 0), 0);
-      return '<b>' + p.members.length + ' cities</b><span>' + UP + l + '</span><span>' + DN + d + '</span><em>' + (l + d) + '</em>';
-    }
+    if (p.members.length > 1) return '<b>' + p.members.length + '</b><sup>cities</sup><i>' + p.total + '</i>';
     const c = p.city;
-    return '<b>' + c.name.replace(/[&<>]/g, '') + '</b><span>' + UP + (c.likes || 0) + '</span><span>' + DN + (c.dislikes || 0) + '</span><em>' + c.votes + '</em>';
+    return '<b>' + escH(codeFor(c)) + '</b><sup>' + escH(c.name) + '</sup><i>' + c.votes + '</i>';
   }
 
   // ---- projection, clusters, thumbnails ----
@@ -323,7 +312,8 @@ export function createGlobe(host, opts = {}) {
       p.group.getWorldPosition(p.world);
       tmp.copy(p.world).project(camera);
       p.sx = (tmp.x + 1) / 2 * W; p.sy = (1 - tmp.y) / 2 * H;
-      p.front = p.world.clone().normalize().dot(camDir) > 0.12;
+      p.facing = p.world.clone().normalize().dot(camDir);
+      p.front = p.facing > 0.12;
       p.members = [p]; p.leader = null; p.total = p.city.votes;
     });
     // greedy clustering on screen: the busiest city keeps the point, near ones fold into it.
@@ -343,48 +333,45 @@ export function createGlobe(host, opts = {}) {
       p.size = (16 + 9 * Math.sqrt(p.total)) * k;
       if (!p.hidden) {
         const key = p.members.length + ':' + p.total;
-        if (p.labelKey !== key) { p.label.innerHTML = labelHTML(p); p.labelKey = key; p.labelW = p.label.offsetWidth || 120; }
+        if (p.labelKey !== key) { p.label.innerHTML = labelHTML(p); p.labelKey = key; p.w = 0; }
       }
       p.dot.scale.setScalar(p.size);
+      // a very quiet pulse: slow (3.6 s), small, faint, and never any movement of the point itself
       p.rings.forEach((r, i) => {
-        if (still) { r.scale.setScalar(p.size); r.material.opacity = 0.18 - i * 0.05; return; }
-        const w = t * 1.6 + p.phase + i * 0.9;
-        r.scale.setScalar(p.size * (1 + (Math.sin(w) * 0.5 + 0.5) * 0.7));
-        r.material.opacity = (Math.sin(w) * 0.5 + 0.5) * (0.34 - i * 0.09);
+        if (still) { r.scale.setScalar(p.size); r.material.opacity = 0.08 - i * 0.025; return; }
+        const w = (t * 2 * Math.PI) / 3.6 + p.phase + i * 0.6, q = Math.sin(w) * 0.5 + 0.5;
+        r.scale.setScalar(p.size * (1 + q * 0.16));
+        r.material.opacity = (0.04 + q * 0.1) * (1 - i * 0.3);
       });
     });
-    // city labels under their points, busiest first; one that would overlap another stays hidden
-    const boxes = [];
-    points.forEach(p => {
-      // a label that would overlap another moves down a row (or above its point) instead of disappearing
-      let on = !p.hidden, b = null, dy = 14;
-      if (on) {
-        on = false;
-        for (const d of [14, 38, -40, 62, -64]) {
-          const t = { x0: p.sx - p.labelW / 2 - 4, x1: p.sx + p.labelW / 2 + 4, y0: p.sy + d - 2, y1: p.sy + d + 20 };
-          if (!boxes.some(o => t.x0 < o.x1 && t.x1 > o.x0 && t.y0 < o.y1 && t.y1 > o.y0)) { b = t; dy = d; on = true; break; }
-        }
+    // Labels: one per city, always facing the camera, on the OUTER side of their dot (text to the right on the right half of the globe,
+    // to the left on the left half), sliding smoothly when the side changes. Busiest cities first; a label that would overlap one already placed stays hidden.
+    const boxes = [], kk = 1 - Math.exp(-Math.min(0.05, Math.max(0, t - (layout.t || t))) * 9);
+    layout.t = t;
+    const cx0 = (tmp.set(0, 0, 0).project(camera).x + 1) / 2 * W;
+    const wpp = (2 * dist * Math.tan((camera.fov * Math.PI) / 360)) / H;
+    const place = (o, x, y, facing, gap, f0, f1, on) => {
+      let vis = on && facing > f0 && x > -60 && x < W + 60 && y > -20 && y < H + 20;
+      if (vis) {
+        if (!o.w) { o.w = o.el.offsetWidth; o.h = o.el.offsetHeight; }
+        if (x < cx0 - 6) o.tu = 1; else if (x > cx0 + 6) o.tu = 0; else if (o.tu == null) o.tu = 0;
+        o.u += (o.tu - o.u) * kk;
+        const x0 = x + gap * (1 - 2 * o.u) - o.w * o.u;
+        const b = { x0: x0 - 3, x1: x0 + o.w + 3, y0: y - o.h / 2 - 1, y1: y + o.h / 2 + 1 };
+        if (b.x0 < 2 || b.x1 > W - 2 || boxes.some(q => b.x0 < q.x1 && b.x1 > q.x0 && b.y0 < q.y1 && b.y1 > q.y0)) vis = false; // never half cut by the screen edge
+        else { boxes.push(b); o.el.style.transform = 'translate(' + x0.toFixed(1) + 'px,' + (y - o.h / 2).toFixed(1) + 'px)'; }
       }
-      p.label.classList.toggle('on', on);
-      if (on) { boxes.push(b); p.label.style.transform = `translate(${p.sx.toFixed(1)}px,${(p.sy + dy).toFixed(1)}px) translate(-50%,0)`; }
+      const op = vis ? Math.max(0, Math.min(1, (facing - f0) / (f1 - f0))) : 0, q = op.toFixed(2);
+      if (o.op !== q) { o.op = q; o.el.style.opacity = q; o.el.style.visibility = op < 0.01 ? 'hidden' : 'visible'; }
+    };
+    points.forEach(p => { p.el = p.label; place(p, p.sx, p.sy, p.facing, Math.max(9, p.size / wpp + 6), 0.12, 0.3, !p.hidden); });
+    capLabels.forEach((c, i) => {
+      tmp.copy(capPos[i]).applyMatrix4(earth.matrixWorld);
+      const facing = tmp.clone().normalize().dot(camDir);
+      let x = 0, y = 0;
+      if (!c.voted && facing > 0.03) { tmp.project(camera); x = (tmp.x + 1) / 2 * W; y = (1 - tmp.y) / 2 * H; }
+      place(c, x, y, facing, 8, 0.03, 0.22, !c.voted && facing > 0.03);
     });
-    // capital names: placed in priority order; one that would overlap another name or a city label stays hidden
-    {
-      const wpp = (2 * dist * Math.tan((camera.fov * Math.PI) / 360)) / H, ppc = (0.547 * capF) / wpp; // screen px per canvas px
-      const cb = [];
-      capSprites.forEach((sp, i) => {
-        tmp.copy(capPos[i]).applyMatrix4(earth.matrixWorld);
-        let on = tmp.clone().normalize().dot(camDir) > 0.16 && !sp.userData.voted;
-        if (on) {
-          tmp.project(camera);
-          const x = (tmp.x + 1) / 2 * W, y = (1 - tmp.y) / 2 * H;
-          const b = { x0: x - 4, x1: x + sp.userData.tw * ppc + 4, y0: y - 30 * ppc, y1: y + 30 * ppc };
-          if (b.x1 < 0 || b.x0 > W || b.y1 < 0 || b.y0 > H || boxes.some(o => b.x0 < o.x1 && b.x1 > o.x0 && b.y0 < o.y1 && b.y1 > o.y0) || cb.some(o => b.x0 < o.x1 && b.x1 > o.x0 && b.y0 < o.y1 && b.y1 > o.y0)) on = false;
-          else cb.push(b);
-        }
-        sp.visible = on;
-      });
-    }
     // floating thumbnails of the most liked images, never on top of another city's point
     const shownPts = points.filter(p => !p.hidden);
     let budget = W < 700 ? 14 : 30;
@@ -397,9 +384,8 @@ export function createGlobe(host, opts = {}) {
       p.thumbs.forEach((th, j) => {
         let on = j < n, x = 0, y = 0;
         if (on) {
-          const a = (j / Math.max(n, 1)) * Math.PI * 2 + (still ? 0.6 : t * 0.12 + th.phase * 0.05) - Math.PI / 2;
-          const bob = still ? 0 : Math.sin(t * 0.9 + th.phase) * 4;
-          x = p.sx + Math.cos(a) * rPx; y = p.sy + Math.sin(a) * rPx * 0.8 + bob;
+          const a = (j / Math.max(n, 1)) * Math.PI * 2 + 0.6 - Math.PI / 2; // fixed places around the point: nothing moves
+          x = p.sx + Math.cos(a) * rPx; y = p.sy + Math.sin(a) * rPx * 0.8;
           on = x > 0 && y > 0 && x < W && y < H && !shownPts.some(q => q !== p && Math.hypot(q.sx - x, q.sy - y) < clear) &&
             !boxes.some(o => x + 22 > o.x0 && x - 22 < o.x1 && y + 38 > o.y0 && y - 20 < o.y1);
         }
@@ -506,5 +492,6 @@ export function createGlobe(host, opts = {}) {
     flyTo(key, closer) { const p = points.find(q => q.city.key === key); if (p) flyTo(p, closer); },
     pointFor(key) { return points.find(q => q.city.key === key) || null; },
     zoomInto(p) { flyTo(p, true); },
+    spin(deg) { earth.rotation.y = (deg * Math.PI) / 180; rotating = false; }, // for tests: turn the earth to a set angle
   };
 }

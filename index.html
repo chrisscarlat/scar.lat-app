@@ -62,17 +62,22 @@
       opacity:0;pointer-events:none;transition:opacity .45s ease;cursor:pointer;font:inherit}
     .g-thumb .im{display:block;width:30px;height:30px;border:1px solid rgba(255,255,255,.92);border-radius:3px;overflow:hidden;background:#3a3a42;box-shadow:0 4px 14px rgba(0,0,0,.45)}
     .g-thumb.on{opacity:1;pointer-events:auto}
+    .g-thumb .imw{position:relative;display:block}
+    .cb,.cbadge{position:absolute;right:-6px;top:-6px;min-width:15px;height:15px;padding:0 4px;border-radius:8px;background:#e8222b;color:#fff;font:700 9px/15px Geist,Helvetica,Arial,sans-serif;text-align:center;border:1.5px solid #fff;box-sizing:content-box}
     .g-thumb img{width:100%;height:100%;object-fit:cover;display:block}
     .g-thumb.broken img{display:none}
     .g-thumb .ct,.g-city{display:flex;align-items:center;gap:6px;white-space:nowrap;font-size:9.5px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums;
       background:rgba(12,12,16,.82);border:1px solid rgba(255,255,255,.14);border-radius:3px;padding:3px 4px}
     .g-thumb .ct span,.g-city span{display:inline-flex;align-items:center;gap:2px}
     .g-thumb svg,.g-city svg{width:9px;height:9px;flex:none}
-    .g-city{position:absolute;left:0;top:0;color:#fff;font-size:11px;padding:4px 8px;gap:7px;opacity:0;transition:opacity .3s ease;background:#e8222b;border:0;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.4)}
-    .g-city.on{opacity:1}
-    .g-city b{font-weight:600}
-    .g-city span{color:rgba(255,255,255,.88);font-weight:500}
-    .g-city em{font-style:normal;color:#fff;font-weight:700;border-left:1px solid rgba(255,255,255,.4);padding-left:7px}
+    /* city labels: short code, the name small and grey raised after it; placed by globe.js on the outer side of the dot */
+    .g-cap{position:absolute;left:0;top:0;display:flex;align-items:baseline;gap:4px;white-space:nowrap;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .25s ease;
+      font-size:10px;line-height:1;letter-spacing:.05em;font-weight:600;color:#f4f4f6;text-shadow:0 0 5px #000,0 0 2px #000;will-change:transform}
+    .g-cap sup{font-size:8px;font-weight:500;letter-spacing:.02em;color:#8c8c96;vertical-align:baseline;position:relative;top:-.62em;line-height:1}
+    .g-cap i{font-style:normal;font-size:8.5px;font-weight:700;color:#fff;background:#e8222b;border-radius:6px;padding:2px 5px;letter-spacing:0;text-shadow:none;align-self:center;margin-left:2px}
+    .g-cap.g-v{font-size:11px;color:#fff}
+    .g-cap.g-v sup{color:#b5b5be}
+    .g-empty{position:absolute;left:0;right:0;bottom:calc(14vh + 46px);text-align:center;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#8c8c96;pointer-events:none}
     .g-top{position:absolute;left:22px;top:18px;right:22px;display:flex;justify-content:space-between;gap:16px;pointer-events:none}
     .g-top h2{color:#f0f0f2;margin:0}
     .g-top p{font-size:12px;color:#a3a39e;max-width:320px;text-align:right}
@@ -179,6 +184,29 @@
       .g-top{top:64px}
       .below{padding:26px 16px 60px}
     }
+    .cbadge{display:block;cursor:pointer;padding:0 4px;border-width:1.5px;border-color:var(--bg)}
+    .thw{position:relative;display:inline-block}
+    .cpop{position:fixed;z-index:60;width:min(340px,calc(100vw - 24px));max-height:60vh;overflow:auto;background:#fff;color:#16161a;border-radius:14px;padding:14px 16px;box-shadow:0 18px 50px rgba(0,0,0,.3);display:none}
+    .cpop.on{display:block}
+    .cpop h3{font-size:13px;margin-bottom:8px}
+    .cpop li{list-style:none;font-size:13px;padding:8px 0;border-top:1px solid #e6e4df}
+    .cpop li span{display:block;color:#6b6b66;font-size:11px;margin-top:2px}
+    .sharebox{position:fixed;z-index:70;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,calc(100vw - 24px));max-height:calc(100vh - 40px);overflow:auto;background:var(--bg);color:var(--ink);border-radius:20px;padding:22px;box-shadow:0 24px 70px rgba(0,0,0,.4)}
+    .sharebox[hidden]{display:none}
+    .sharebox h3{font-size:20px;letter-spacing:-.01em}
+    .sharebox p{color:var(--mut);font-size:13px;margin-top:6px}
+    .sharebox label{display:flex;gap:10px;align-items:center;margin:16px 0;font-size:14px}
+    .sharebox ul{list-style:none;margin-top:18px;border-top:1px solid var(--line)}
+    .sharebox li{padding:12px 0;border-bottom:1px solid var(--line);font-size:13px;display:grid;gap:6px}
+    .sharebox li .u{font-family:ui-monospace,Menlo,monospace;font-size:12px;word-break:break-all;color:var(--mut)}
+    .sharebox li .r{display:flex;gap:8px;flex-wrap:wrap}
+    .sharebox li.off{opacity:.55}
+    .sharebox button{padding:9px 14px;font-size:13px}
+    .sharebox .x{position:absolute;right:12px;top:12px;width:36px;height:36px;padding:0;justify-content:center;border:0}
+    .hd-shared{display:none;font-size:13px;letter-spacing:.04em}
+    body.shared .hd-shared{display:block}
+    body.shared .acct,body.shared .ranges,body.shared #share-btn,body.shared .g-skip,body.shared #card-days,body.shared #card-dev,body.shared #card-lang{display:none}
+    @media (max-width:700px){body.shared header{justify-content:space-between}body.shared .brand{display:block}}
     @media (prefers-reduced-motion:reduce){.panel,.gcard,.g-thumb,.scrim{transition:none}}
     @media (max-width:640px){header,main{padding-left:16px;padding-right:16px}}
   </style>
@@ -186,6 +214,7 @@
 <body>
   <header>
     <a class="brand" href="https://scar.lat/">Chris Scarlat</a>
+    <span class="hd-shared" id="hd-shared"></span>
     <div class="hd-right">
       <div class="ranges" role="group" aria-label="Time range">
         <button type="button" data-r="7" aria-pressed="false">7<span class="d"> days</span></button>
@@ -193,6 +222,7 @@
         <button type="button" data-r="90" aria-pressed="false">90<span class="d"> days</span></button>
         <button type="button" data-r="0" aria-pressed="false">All<span class="d"> time</span></button>
       </div>
+      <button type="button" id="share-btn">Share</button>
       <div class="acct">
         <button type="button" id="who" class="who" aria-haspopup="true" aria-expanded="false" aria-controls="acct-menu"><span id="who-t"></span></button>
         <div class="acct-menu" id="acct-menu" hidden><button type="button" class="out">Sign out</button></div>
@@ -216,18 +246,20 @@
       <div class="login"><button type="button" class="out">Sign out</button></div>
     </section>
 
+    <section id="gone" hidden>
+      <p class="lede" style="margin-top:32px">This link is not valid any more.</p>
+    </section>
+
     <section id="dash" hidden>
       <section class="globe-wrap" aria-labelledby="h-globe">
         <div id="globe" aria-describedby="g-desc"></div>
-        <div class="g-top">
-          <div><h2 id="h-globe">Where the votes come from</h2><div class="g-key" aria-hidden="true"><i></i>Votes from a city: the bigger, the more votes. Countries with more cities and likes are hatched more strongly</div><div id="demo" class="demo" hidden>Sample data for preview only. Sign in to see the real numbers.</div></div>
-          <p id="g-desc">Drag to turn, scroll or pinch to zoom. Point at a city or an image for details, click a red point for every vote. The same data is in the city list below.</p>
-        </div>
+        <p id="g-desc" class="vh">Drag to turn, scroll or pinch to zoom. Point at a city or an image for details, click a red point for every vote. The same data is in the city list below.</p>
+        <p class="g-empty" id="g-empty" hidden></p>
         <a class="g-skip" href="#h-cities">Skip to the city list</a>
       </section>
       <div class="below">
       <div class="tiles" id="tiles"></div>
-      <section class="card" aria-labelledby="h-days"><h2 id="h-days">Likes and dislikes per day</h2>
+      <section class="card" id="card-days" aria-labelledby="h-days"><h2 id="h-days">Likes and dislikes per day</h2>
         <div class="legend"><span><i style="background:var(--b1)"></i>Likes</span><span><i style="background:var(--b2)"></i>Dislikes</span></div>
         <div class="chart" id="chart"></div>
         <details><summary>Show as a table</summary><div id="days-table"></div></details>
@@ -240,7 +272,7 @@
         <section class="card" aria-labelledby="h-images"><h2 id="h-images">Most liked images</h2><div id="images"></div></section>
         <section class="card" aria-labelledby="h-notes"><h2 id="h-notes">What people wrote</h2><div id="notes"></div></section>
       </div>
-      <div class="grid2">
+      <div class="grid2" id="card-dev">
         <section class="card" aria-labelledby="h-dev"><h2 id="h-dev">Devices</h2><div id="devices"></div></section>
         <section class="card" aria-labelledby="h-lang"><h2 id="h-lang">Languages</h2><div id="langs"></div></section>
       </div>
@@ -253,6 +285,16 @@
     <div id="gcard-body"></div>
   </div>
   <div class="scrim" id="scrim"></div>
+  <div class="cpop" id="cpop" role="dialog" aria-label="Comments"></div>
+  <div class="sharebox" id="sharebox" role="dialog" aria-modal="true" aria-labelledby="sb-t" hidden>
+    <button type="button" class="x" id="sb-x" aria-label="Close">✕</button>
+    <h3 id="sb-t">Share this view</h3>
+    <p id="sb-p"></p>
+    <label><input type="checkbox" id="sb-c"> Include visitors' comments</label>
+    <button type="button" id="sb-make">Create link</button>
+    <p id="sb-msg" role="status" aria-live="polite"></p>
+    <ul id="sb-list"></ul>
+  </div>
   <aside class="panel" id="panel" role="dialog" aria-modal="false" aria-labelledby="p-title" aria-hidden="true">
     <div class="p-handle" id="p-handle" aria-hidden="true"><i></i></div>
     <div class="p-head">
@@ -270,10 +312,13 @@
     import { CAPITALS, PLACES } from './globe-data.js';
     const C = window.SCAR_APP, $ = s => document.querySelector(s);
     const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-    const DEMO = new URLSearchParams(location.search).has('demo');
+    const Q = new URLSearchParams(location.search);
+    const DEMO = Q.has('demo') && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname); // sample data: only for local testing, never on the live site
+    const SHARE_T = (location.pathname.match(/^\/s\/([A-Za-z0-9_-]{16,64})/) || [])[1] || (Q.get('s') || '').replace(/[^A-Za-z0-9_-]/g, '') || null;
+    if (SHARE_T) document.body.classList.add('shared');
     const sb = C.supabaseAnonKey.startsWith('PASTE') ? null : createClient(C.supabaseUrl, C.supabaseAnonKey);
     let ROWS = [], RANGE = 30;
-    const show = id => { ['signin', 'denied', 'dash'].forEach(x => $('#' + x).hidden = x !== id); document.body.classList.toggle('on-dash', id === 'dash'); };
+    const show = id => { ['signin', 'denied', 'dash', 'gone'].forEach(x => $('#' + x).hidden = x !== id); document.body.classList.toggle('on-dash', id === 'dash'); };
     // the email in the top bar opens a small menu with Sign out
     {
       const who = $('#who'), menu = $('#acct-menu');
@@ -401,6 +446,32 @@
     const UP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10v11H3V10h4zM7 10l4-8a3 3 0 0 1 3 3v4h5.5a2 2 0 0 1 2 2.3l-1.4 8A2 2 0 0 1 18.1 21H7"/></svg>';
     const DOWN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 14V3h4v11h-4zM17 14l-4 8a3 3 0 0 1-3-3v-4H4.5a2 2 0 0 1-2-2.3l1.4-8A2 2 0 0 1 5.9 3H17"/></svg>';
 
+    // ---- comment badges: a small count on an image; hover or tap opens the comments for it ----
+    let CB = [];
+    const cBadge = arr => { if (!arr.length) return ''; CB.push(arr); return '<button type="button" class="cbadge" data-cb="' + (CB.length - 1) + '" aria-label="' + plural(arr.length, 'comment') + '">' + arr.length + '</button>'; };
+    {
+      const pop = $('#cpop'); let pinned = null;
+      const open = (b, pin) => {
+        const arr = CB[+b.dataset.cb]; if (!arr) return;
+        pop.innerHTML = '<h3>' + plural(arr.length, 'comment') + '</h3><ul>' + arr.map(r => '<li>“' + esc(r.reason) + '”<span>' + esc(r.via_proxy ? 'Unknown place' : (r.city || r.country || 'Unknown place')) + ' · ' + when(r.created_at) + ' · ' + ((r.reason_vote || r.vote) === 'dislike' ? 'Disliked' : (r.reason_vote || r.vote) === 'like' ? 'Liked' : 'Comment') + '</span></li>').join('') + '</ul>';
+        pop.classList.add('on');
+        const r = b.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
+        pop.style.left = Math.max(12, Math.min(innerWidth - w - 12, r.left + r.width / 2 - w / 2)) + 'px';
+        pop.style.top = (r.bottom + h + 12 > innerHeight ? Math.max(12, r.top - h - 8) : r.bottom + 8) + 'px';
+        pinned = pin ? b : null;
+      };
+      const close = () => { pop.classList.remove('on'); pinned = null; };
+      document.addEventListener('mouseover', e => { const b = e.target.closest && e.target.closest('.cbadge'); if (b && !touchy() && !pinned) open(b, false); });
+      document.addEventListener('mouseout', e => { if (e.target.closest && e.target.closest('.cbadge') && !pinned && !(e.relatedTarget && pop.contains(e.relatedTarget))) close(); });
+      pop.addEventListener('mouseleave', () => { if (!pinned) close(); });
+      document.addEventListener('click', e => {
+        const b = e.target.closest && e.target.closest('.cbadge');
+        if (b) { if (pinned === b) close(); else open(b, true); return; }
+        if (!pop.contains(e.target)) close();
+      });
+      document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+    }
+
     // ---- group the votes by city ----
     let CITIES = [];
     function groupCities(rows) {
@@ -435,7 +506,7 @@
         });
         c.images = [...per.entries()].filter(([, x]) => x.likes > 0)
           .sort((a, b) => b[1].likes - a[1].likes || a[1].dislikes - b[1].dislikes)
-          .map(([u, x]) => ({ thumb: imgUrl(u), n: x.likes, likes: x.likes, dislikes: x.dislikes }));
+          .map(([u, x]) => ({ thumb: imgUrl(u), n: x.likes, likes: x.likes, dislikes: x.dislikes, notes: c.notes.filter(r => r.image === u).length }));
       });
       return list.sort((a, b) => b.votes - a.votes || a.name.localeCompare(b.name));
     }
@@ -492,18 +563,27 @@
       if (DEMO) window.scarGlobe = globe; // preview only: lets the local tests find the points
     }
 
+    let PANEL_NOTES = [];
     function voteHTML(r) {
       const v = r.vote === 'like' ? '<span class="v like">' + UP + 'Liked</span>' : r.vote === 'dislike' ? '<span class="v dislike">' + DOWN + 'Disliked</span>' : '<span class="v">Comment only</span>';
-      const th = isVideo(r.image) ? '<span class="th">Video</span>' : '<img class="th" src="' + esc(imgUrl(r.image)) + '" alt="" loading="lazy" decoding="async">';
+      const th = isVideo(r.image) ? '<span class="th">Video</span>' : '<span class="thw"><img class="th" src="' + esc(imgUrl(r.image)) + '" alt="" loading="lazy" decoding="async">' + cBadge(PANEL_NOTES.filter(n => n.image === r.image)) + '</span>';
       return '<li>' + th + '<div>' + v + '<div class="pr">' + esc(r.project || 'No project') + '</div>' + (r.reason ? '<q>' + esc(r.reason) + '</q>' : '') +
         '<div class="meta">' + when(r.created_at) + ' · Time on case: ' + spent(r.time_open_s) + '</div></div></li>';
+    }
+    // shared view: no single votes, so the list is per image with its counts (and comments, when the owner included them)
+    function sharedPanelHTML(c) {
+      const per = new Map();
+      c.rows.forEach(r => { if (isVideo(r.image)) return; const x = per.get(r.image) || { project: r.project, like: 0, dislike: 0, notes: [] }; if (r.vote === 'like') x.like++; if (r.vote === 'dislike') x.dislike++; if (r.reason) x.notes.push(r); per.set(r.image, x); });
+      return [...per.entries()].sort((a, b) => b[1].like - a[1].like).map(([u, x]) => '<li><span class="thw"><img class="th" src="' + esc(imgUrl(u)) + '" alt="" loading="lazy" decoding="async"></span><div><div class="pr">' + esc(x.project || 'No project') + '</div>' +
+        '<div class="meta">' + plural(x.like, 'like') + ' · ' + plural(x.dislike, 'dislike') + '</div>' + x.notes.map(r => '<q>' + esc(r.reason) + '</q>').join('') + '</div></li>').join('');
     }
     function openPanel(key, from) {
       const c = CITIES.find(x => x.key === key); if (!c) return;
       opener = from || document.activeElement;
       $('#p-title').textContent = c.name;
       $('#p-sub').textContent = [c.sub, plural(c.votes, 'vote'), plural(c.likes, 'like'), plural(c.dislikes, 'dislike')].filter(Boolean).join(' · ');
-      $('#p-list').innerHTML = c.rows.map(voteHTML).join('');
+      PANEL_NOTES = c.notes;
+      $('#p-list').innerHTML = SHARE_T ? sharedPanelHTML(c) : c.rows.map(voteHTML).join('');
       $('#p-list').scrollTop = 0;
       panel.style.transform = '';
       panel.classList.add('open'); panel.setAttribute('aria-hidden', 'false'); openedAt = performance.now();
@@ -546,6 +626,9 @@
       const likes = votes.filter(r => r.vote === 'like').length, dislikes = votes.length - likes;
       const places = new Set(votes.filter(r => !r.via_proxy && r.country).map(r => r.location)).size;
       const notes = rows.filter(r => r.reason);
+      CB = [];
+      { const ge = $('#g-empty'); ge.hidden = votes.length > 0; ge.textContent = ROWS.length ? 'No votes in this period' : 'No votes yet'; }
+      const noteBy = new Map(); notes.forEach(r => { (noteBy.get(r.image) || noteBy.set(r.image, []).get(r.image)).push(r); });
       $('#tiles').innerHTML = [[likes, 'Likes'], [dislikes, 'Dislikes'], [votes.length ? Math.round(likes / votes.length * 100) + '%' : '·', 'Like rate'], [places, 'Places'], [notes.length, 'Notes']]
         .map(([v, l]) => '<div class="tile"><b>' + v + '</b><span>' + l + '</span></div>').join('');
 
@@ -583,15 +666,83 @@
       if (panel.classList.contains('open')) closePanel();
       $('#projects').innerHTML = table([{ t: 'Project' }, { t: 'Likes', n: 1 }, { t: 'Dislikes', n: 1 }], T(count(votes, r => r.project || 'Other').slice(0, 25)));
       $('#images').innerHTML = table([{ t: '' }, { t: 'Image' }, { t: 'Likes', n: 1 }, { t: 'Dislikes', n: 1 }],
-        count(votes, r => r.image).sort((a, b) => b.like - a.like).slice(0, 15).map(o => ['<img src="' + esc(imgUrl(o.k)) + '" alt="" loading="lazy">', '<a href="' + esc(imgUrl(o.k)) + '" target="_blank" rel="noopener">' + esc(o.k.split('/').pop()) + '</a>', o.like, o.dislike]));
+        count(votes, r => r.image).sort((a, b) => b.like - a.like).slice(0, 15).map(o => ['<span class="thw"><img src="' + esc(imgUrl(o.k)) + '" alt="" loading="lazy">' + cBadge(noteBy.get(o.k) || []) + '</span>', '<a href="' + esc(imgUrl(o.k)) + '" target="_blank" rel="noopener">' + esc(o.k.split('/').pop()) + '</a>', o.like, o.dislike]));
+      $('#h-notes').closest('.card').hidden = !!SHARE_T && !SHARED_COMMENTS;
       $('#notes').innerHTML = table([{ t: 'Note' }, { t: 'Vote' }, { t: 'Where' }, { t: 'Day' }],
         notes.slice(0, 40).map(r => [esc(r.reason), esc(r.reason_vote || ''), esc(r.via_proxy ? 'VPN or proxy' : (r.location || '')), day(r.created_at)]), 'No notes yet.');
       $('#devices').innerHTML = table([{ t: 'Device' }, { t: 'Likes', n: 1 }, { t: 'Dislikes', n: 1 }], T(count(votes, r => r.device || 'Unknown')));
       $('#langs').innerHTML = table([{ t: 'Language' }, { t: 'Likes', n: 1 }, { t: 'Dislikes', n: 1 }], T(count(votes, r => r.lang || 'Unknown')));
     }
 
+    // ---- share links: read-only views of the globe. The owner creates, lists and revokes them here; visitors open /s/<token> ----
+    let SHARED_COMMENTS = false;
+    const demoShares = [];
+    const rangeText = d => d ? 'last ' + d + ' days' : 'all time';
+    const newToken = () => { const b = crypto.getRandomValues(new Uint8Array(18)); return btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_'); };
+    const shareUrl = t => location.origin + '/s/' + t;
+    async function listShares() {
+      const ul = $('#sb-list');
+      let rows = demoShares;
+      if (!DEMO) {
+        const { data, error } = await sb.from('scarlat_shares').select('token,range_days,include_comments,created_at,revoked_at').order('created_at', { ascending: false });
+        if (error) { ul.innerHTML = ''; $('#sb-msg').textContent = 'Could not read the links: ' + error.message + '. Has supabase-share.sql been run?'; return; }
+        rows = data;
+      }
+      ul.innerHTML = rows.length ? rows.map(r => '<li class="' + (r.revoked_at ? 'off' : '') + '"><div><b>' + esc(rangeText(r.range_days)) + '</b> · ' + (r.include_comments ? 'with comments' : 'no comments') + ' · ' + when(r.created_at) + (r.revoked_at ? ' · revoked' : '') + '</div>' +
+        '<div class="u">' + esc(shareUrl(r.token)) + '</div>' +
+        (r.revoked_at ? '' : '<div class="r"><button type="button" data-copy="' + esc(r.token) + '">Copy link</button><a class="btn" style="padding:9px 14px;font-size:13px" href="' + esc(shareUrl(r.token)) + '" target="_blank" rel="noopener">Open</a><button type="button" data-revoke="' + esc(r.token) + '">Revoke</button></div>') + '</li>').join('') : '<li>No links yet.</li>';
+      ul.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(shareUrl(b.dataset.copy)); b.textContent = 'Copied'; } catch (e) { b.textContent = 'Copy failed'; } });
+      ul.querySelectorAll('[data-revoke]').forEach(b => b.onclick = async () => {
+        if (DEMO) { const r = demoShares.find(x => x.token === b.dataset.revoke); if (r) r.revoked_at = new Date().toISOString(); }
+        else { const { error } = await sb.from('scarlat_shares').update({ revoked_at: new Date().toISOString() }).eq('token', b.dataset.revoke); if (error) { $('#sb-msg').textContent = 'Could not revoke: ' + error.message; return; } }
+        $('#sb-msg').textContent = 'Revoked: that link no longer opens.'; listShares();
+      });
+    }
+    {
+      const box = $('#sharebox');
+      const close = () => { box.hidden = true; $('#share-btn').focus({ preventScroll: true }); };
+      $('#share-btn').onclick = () => {
+        $('#sb-p').textContent = 'Creates a read-only link to the globe for the ' + rangeText(RANGE) + ' (the range chosen in the top bar). Visitors see the cities, likes, dislikes and liked images, never single votes, and need no sign-in.';
+        $('#sb-msg').textContent = ''; box.hidden = false; listShares(); $('#sb-make').focus({ preventScroll: true });
+      };
+      $('#sb-x').onclick = close;
+      document.addEventListener('keydown', e => { if (e.key === 'Escape' && !box.hidden) close(); });
+      $('#sb-make').onclick = async () => {
+        const row = { token: newToken(), range_days: RANGE, include_comments: $('#sb-c').checked };
+        if (DEMO) demoShares.unshift({ ...row, created_at: new Date().toISOString(), revoked_at: null });
+        else { const { error } = await sb.from('scarlat_shares').insert(row); if (error) { $('#sb-msg').textContent = 'Could not create the link: ' + error.message; return; } }
+        try { await navigator.clipboard.writeText(shareUrl(row.token)); $('#sb-msg').textContent = 'Link created and copied.'; } catch (e) { $('#sb-msg').textContent = 'Link created.'; }
+        listShares();
+      };
+    }
+    // what a visitor of a shared link gets: counts per city and image (no single votes, no times, no devices), comments only when included
+    function fakeShare() {
+      const m = new Map(), notes = [];
+      sample().forEach(r => {
+        if (r.vote !== 'none') { const k = [r.city, r.country, r.country_code, r.via_proxy, r.image, r.project, r.vote].join('|'); const o = m.get(k) || { city: r.city, country: r.country, cc: r.country_code, proxy: r.via_proxy, image: r.image, project: r.project, vote: r.vote, n: 0 }; o.n++; m.set(k, o); }
+        if (r.reason) notes.push({ city: r.city, country: r.country, cc: r.country_code, proxy: r.via_proxy, image: r.image, project: r.project, vote: r.reason_vote, reason: r.reason, at: r.created_at });
+      });
+      return { range_days: 30, include_comments: true, generated_at: new Date().toISOString(), votes: [...m.values()], notes };
+    }
+    async function startShared() {
+      let data = null;
+      if (DEMO) data = fakeShare(); else if (sb) { const r = await sb.rpc('scarlat_share_view', { p_token: SHARE_T }); data = r.error ? null : r.data; }
+      if (!data) { show('gone'); return; }
+      if (Q.get('s')) history.replaceState(null, '', '/s/' + SHARE_T);
+      SHARED_COMMENTS = !!data.include_comments;
+      const base = { created_at: data.generated_at, device: null, lang: null, reason: null, reason_vote: null, time_open_s: null };
+      const place = v => ({ country: v.proxy ? null : v.country, country_code: v.proxy ? null : v.cc, city: v.proxy ? null : v.city, via_proxy: !!v.proxy,
+        location: v.proxy ? 'Unknown (VPN/proxy)' : v.city ? v.city + ', ' + v.country : v.country });
+      ROWS = [];
+      (data.votes || []).forEach(v => { for (let i = 0; i < v.n; i++) ROWS.push({ ...base, ...place(v), image: v.image, project: v.project, vote: v.vote }); });
+      (data.notes || []).forEach(v => ROWS.push({ ...base, ...place(v), created_at: v.at, image: v.image, project: v.project, vote: 'none', reason: v.reason, reason_vote: v.vote }));
+      RANGE = 0;
+      $('#hd-shared').textContent = 'Shared view · ' + rangeText(data.range_days);
+      show('dash'); render();
+    }
     async function start() {
-      if (DEMO) { $('#demo').hidden = false; $('#who-t').textContent = 'sample@preview'; ROWS = sample(); show('dash'); render(); return; }
+      if (SHARE_T) { await startShared(); return; }
+      if (DEMO) { $('#who-t').textContent = 'sample@preview'; ROWS = sample(); show('dash'); render(); return; }
       if (!sb) { show('signin'); return; }
       const { data: { session } } = await sb.auth.getSession();
       if (!session) { show('signin'); return; }
@@ -605,7 +756,7 @@
       try { render(); }
       catch (e) { console.error(e); $('#tiles').innerHTML = '<p class="empty">The page hit an error while drawing: ' + esc(e.message) + '</p>'; }
     }
-    if (sb) sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_IN') start(); });
+    if (sb && !SHARE_T) sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_IN') start(); });
     start();
   </script>
 </body>

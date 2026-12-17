@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>scar.lat</title>
+  <meta name="robots" content="noindex, nofollow">
+  <script>
+    // GitHub Pages has no rewrites: app.scar.lat/s/<token> lands here and is handed to the app, which shows the shared view
+    var m = location.pathname.match(/^\/s\/([A-Za-z0-9_-]{16,64})\/?$/);
+    if (m) location.replace('/?s=' + m[1]);
+  </script>
+  <style>body{font:16px/1.5 Helvetica,Arial,sans-serif;margin:0;display:grid;place-items:center;min-height:100vh;color:#16161a}a{color:inherit}</style>
+</head>
+<body><p>Page not found. <a href="/">Back to the dashboard</a></p></body>
+</html>
