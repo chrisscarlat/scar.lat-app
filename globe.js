@@ -351,26 +351,31 @@ export function createGlobe(host, opts = {}) {
     const cx0 = (tmp.set(0, 0, 0).project(camera).x + 1) / 2 * W;
     const wpp = (2 * dist * Math.tan((camera.fov * Math.PI) / 360)) / H;
     const place = (o, x, y, facing, gap, f0, f1, on) => {
-      let vis = on && facing > f0 && x > -60 && x < W + 60 && y > -20 && y < H + 20;
+      let vis = on && facing >= f0 && x > -60 && x < W + 60 && y > -20 && y < H + 20;
       if (vis) {
         if (!o.w) { o.w = o.el.offsetWidth; o.h = o.el.offsetHeight; }
         if (x < cx0 - 6) o.tu = 1; else if (x > cx0 + 6) o.tu = 0; else if (o.tu == null) o.tu = 0;
         o.u += (o.tu - o.u) * kk;
-        const x0 = x + gap * (1 - 2 * o.u) - o.w * o.u;
-        const b = { x0: x0 - 3, x1: x0 + o.w + 3, y0: y - o.h / 2 - 1, y1: y + o.h / 2 + 1 };
-        if (b.x0 < 2 || b.x1 > W - 2 || boxes.some(q => b.x0 < q.x1 && b.x1 > q.x0 && b.y0 < q.y1 && b.y1 > q.y0)) vis = false; // never half cut by the screen edge
+        const at = u => x + gap * (1 - 2 * u) - o.w * u;
+        const box = x0 => ({ x0: x0 - 2, x1: x0 + o.w + 2, y0: y - o.h / 2, y1: y + o.h / 2 });
+        const hit = b => boxes.some(q => b.x0 < q.x1 && b.x1 > q.x0 && b.y0 < q.y1 && b.y1 > q.y0);
+        let x0 = at(o.u), b = box(x0);
+        // keep it visible: if it would be cut by the screen edge or collide, try the other side, then slide it back inside the screen
+        if (b.x0 < 2 || b.x1 > W - 2 || hit(b)) { const x1 = at(1 - o.tu); const b1 = box(x1); if (b1.x0 >= 2 && b1.x1 <= W - 2 && !hit(b1)) { x0 = x1; b = b1; } }
+        if (b.x0 < 2 || b.x1 > W - 2) { x0 = Math.min(Math.max(x0, 4), W - 4 - o.w); b = box(x0); }
+        if (hit(b)) vis = false;
         else { boxes.push(b); o.el.style.transform = 'translate(' + x0.toFixed(1) + 'px,' + (y - o.h / 2).toFixed(1) + 'px)'; }
       }
       const op = vis ? Math.max(0, Math.min(1, (facing - f0) / (f1 - f0))) : 0, q = op.toFixed(2);
       if (o.op !== q) { o.op = q; o.el.style.opacity = q; o.el.style.visibility = op < 0.01 ? 'hidden' : 'visible'; }
     };
-    points.forEach(p => { p.el = p.label; place(p, p.sx, p.sy, p.facing, Math.max(9, p.size / wpp + 6), 0.12, 0.3, !p.hidden); });
+    points.forEach(p => { p.el = p.label; place(p, p.sx, p.sy, p.facing, Math.max(9, p.size / wpp + 6), 0, 0.1, !p.hidden); });
     capLabels.forEach((c, i) => {
       tmp.copy(capPos[i]).applyMatrix4(earth.matrixWorld);
       const facing = tmp.clone().normalize().dot(camDir);
       let x = 0, y = 0;
       if (!c.voted && facing > 0.03) { tmp.project(camera); x = (tmp.x + 1) / 2 * W; y = (1 - tmp.y) / 2 * H; }
-      place(c, x, y, facing, 8, 0.03, 0.22, !c.voted && facing > 0.03);
+      place(c, x, y, facing, 7, 0, 0.1, !c.voted && facing > 0.01);
     });
     // floating thumbnails of the most liked images, never on top of another city's point
     const shownPts = points.filter(p => !p.hidden);
